@@ -1,0 +1,31 @@
+name: bootstrap-import
+
+on:
+  push:
+    paths:
+      - .github/workflows/bootstrap-import.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download source archive
+        run: |
+          curl -fsSL --retry 3 -o /tmp/forgepilot-src.tar.gz "https://aka.doubaocdn.com/s/qqOBf04z2x"
+          echo "81c2c53e17b8b4f91e7016870bff691b2cff06b44bf9c331b0555f7bd0f07ca2  /tmp/forgepilot-src.tar.gz" | sha256sum -c -
+      - name: Unpack
+        run: |
+          tar xzf /tmp/forgepilot-src.tar.gz
+          rm -f .github/workflows/bootstrap-import.yml
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat: ForgePilot v0.1.0 — Rust implementation (adapters, CLI, tests, examples, docs)"
+          git push origin HEAD:main
