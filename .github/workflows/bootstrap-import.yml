@@ -18,14 +18,17 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o /tmp/forgepilot-src.tar.gz "https://aka.doubaocdn.com/s/qqOBf04z2x"
           echo "81c2c53e17b8b4f91e7016870bff691b2cff06b44bf9c331b0555f7bd0f07ca2  /tmp/forgepilot-src.tar.gz" | sha256sum -c -
-      - name: Unpack
+      - name: Unpack (workflow files are pushed separately by the owner)
         run: |
-          tar xzf /tmp/forgepilot-src.tar.gz
+          tar xzf /tmp/forgepilot-src.tar.gz --exclude='./.github/workflows/*'
+          ls -la .github/workflows
           rm -f .github/workflows/bootstrap-import.yml
+          rmdir .github/workflows 2>/dev/null || true
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git status --short | head -20
           git commit -m "feat: ForgePilot v0.1.0 — Rust implementation (adapters, CLI, tests, examples, docs)"
           git push origin HEAD:main
