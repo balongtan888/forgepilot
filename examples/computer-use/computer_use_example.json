@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "task": "用厂商固件升级工具给一台已授权路由器升级固件（示例）",
+  "workflow": "workflows/computer-use/computer-use.workflow.yaml",
+  "backends": ["cua", "pywinauto", "playwright-mcp"],
+  "authorized": false,
+  "steps_trace": [
+    {"step": "observe", "tool": "cua", "action": "screenshot", "risk": "L0_read", "result": "ok", "evidence": "screenshot sha256: demo"},
+    {"step": "identify_app", "tool": "cua", "action": "read active window", "risk": "L0_read", "result": "ok", "evidence": "window=Vendor Firmware Updater 2.3"},
+    {"step": "describe_ui", "tool": "pywinauto", "action": "dump uia tree", "risk": "L0_read", "result": "ok", "evidence": "controls=42"},
+    {"step": "locate", "tool": "pywinauto", "action": "find button '选择固件'", "risk": "L0_read", "result": "ok", "confidence": 0.96},
+    {"step": "safety_precheck", "tool": "forgepilot", "action": "check authorization + device model matches", "risk": "L0_read", "result": "passed"},
+    {"step": "confirm_if_needed", "tool": "human", "action": "确认升级到 23.05.5", "risk": "L3_commit", "result": "approved"},
+    {"step": "execute", "tool": "pywinauto", "action": "click '升级'", "risk": "L3_commit", "result": "ok"},
+    {"step": "verify", "tool": "cua", "action": "read dialog text '升级成功'", "risk": "L0_read", "result": "ok"},
+    {"step": "record", "tool": "audit", "action": "append var/audit/computer-use.jsonl", "risk": "L0_read", "result": "ok"}
+  ]
+}

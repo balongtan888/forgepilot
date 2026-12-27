@@ -1,0 +1,25 @@
+schema_version: 1
+project: browser-use
+repo: browser-use/browser-use
+url: https://github.com/browser-use/browser-use
+layer: browser
+license_spdx: MIT
+license_file: https://github.com/browser-use/browser-use/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 124482
+last_pushed: '2026-12-26'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- browser-agent
+- nl-task
+- playwright
+- cdp
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: C 层任务级浏览器 Agent：自然语言驱动（如“打开光猫后台读取 WAN 状态”）。Rust 侧经 CLI 调用（browser-use CLI），不嵌入 Python 运行时。

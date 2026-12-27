@@ -1,0 +1,61 @@
+schema_version: 1
+id: device-config-standard
+name: 设备配置工作流（读配置 → 生成差异 → 确认 → 下发 → 验证）
+stage: configuration
+description: 对路由器/交换机/光猫的合法配置变更：先生成差异，再确认，后下发与验证。
+trigger: 需要批量或单台修改已授权设备的网络配置（VLAN、端口、SSID、路由等）时
+inputs:
+- inventory
+- desired_config
+- rollback_config
+steps:
+- id: read_current
+  action: read_config
+  description: 读取当前配置并保存快照
+  tool: netmiko / nornir
+  risk: L0_read
+- id: diff
+  action: generate_diff
+  description: 生成期望配置与现状差异（只展示，不改）
+  risk: L0_read
+- id: validate
+  action: validate_config
+  description: 语法/约束校验（不创建非法状态，如失联的 IP 变更）
+  risk: L0_read
+- id: confirm
+  action: request_confirmation
+  description: 人工确认差异
+  risk: L3_commit
+  requires_confirmation: true
+- id: apply
+  action: apply_config
+  description: 按差异下发配置（Netmiko / Nornir / Ansible）
+  tool: netmiko / nornir / ansible
+  risk: L3_commit
+  requires_confirmation: true
+- id: verify
+  action: verify_config
+  description: 回读配置并比对期望；测试连通性
+  tool: netmiko
+  risk: L0_read
+  on_failure: step:rollback
+- id: rollback
+  action: rollback_config
+  description: 失败时恢复快照
+  tool: netmiko
+  risk: L3_commit
+  requires_confirmation: true
+- id: record
+  action: record_audit
+  description: 记录变更与审计日志
+  risk: L0_read
+verification:
+- 回读配置与期望一致
+- 设备管理面仍可达
+rollback:
+- 恢复 read_current 保存的配置快照
+related_integrations:
+- networking/netmiko
+- networking/nornir
+- networking/ansible
+- networking/genieacs

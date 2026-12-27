@@ -1,0 +1,68 @@
+schema_version: 1
+id: computer-use-generic
+name: Computer Use 通用工作流（桌面软件 + 浏览器）
+stage: computer-use
+description: 观察屏幕 → 识别软件 → 理解界面 → 定位 → 执行 → 验证 → 失败重分析 → 记录 → 人工确认。所有图形界面操作的可复用主流程。
+trigger: 需要操作没有 API 的桌面软件、串口工具、厂商固件升级工具或浏览器管理后台时
+inputs:
+- task
+- target_app
+- authorized
+steps:
+- id: observe
+  action: observe_screen
+  description: 截屏并记录活动窗口标题/进程/分辨率
+  tool: cua / agent-desktop / pywinauto
+  risk: L0_read
+- id: identify_app
+  action: identify_app
+  description: 确认进程名、窗口标题、版本；核对与目标任务中的设备/软件一致，不一致立即中止
+  tool: cua
+  risk: L0_read
+- id: describe_ui
+  action: describe_ui
+  description: 优先读控件树（UIA/AT-SPI），无控件树时用视觉/OCR 描述界面元素
+  tool: pywinauto / cua
+  risk: L0_read
+- id: locate
+  action: locate_target
+  description: 语义定位目标控件并给出置信度（<0.8 需换策略或人工）
+  tool: cua
+  risk: L0_read
+  on_failure: step:describe_ui
+- id: safety_precheck
+  action: safety_precheck
+  description: 检查：已授权？是否风险动作？页面设备型号是否匹配？
+  risk: L0_read
+- id: confirm_if_needed
+  action: request_confirmation
+  description: 风险动作（升级/刷写/重启/删除）前请求人工确认
+  risk: L3_commit
+  requires_confirmation: true
+- id: execute
+  action: execute_action
+  description: 执行 click / type / key / scroll / drag / window / wait
+  tool: cua / pywinauto
+  risk: L1_navigate
+- id: verify
+  action: verify_result
+  description: 必须验证结果（窗口标题/文本/文件/状态变化），不得假设成功
+  tool: cua
+  risk: L0_read
+  on_failure: step:describe_ui
+- id: record
+  action: record_trace
+  description: 写入 var/audit/computer-use.jsonl：时间、窗口、动作、目标、截图哈希、结果
+  risk: L0_read
+verification:
+- 目标状态发生变化且可被再次观察确认
+- 审计日志有完整步骤记录
+- 风险动作有人工确认记录
+rollback:
+- 回到上一个稳定界面状态
+- 对已提交的写操作按对应工作流回滚（如固件升级走刷后验证失败分支）
+related_integrations:
+- computer-use/cua
+- computer-use/agent-desktop
+- computer-use/pywinauto
+- browser/playwright-mcp

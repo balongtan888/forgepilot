@@ -1,0 +1,37 @@
+# 设备清单示例（inventory）—— 使用 RFC 5737 文档地址，请替换为你的已授权设备。
+# 凭据只写环境变量引用，不写明文。
+version: 1
+devices:
+  - id: router-openwrt-1
+    family: router
+    adapter: openwrt-router
+    host: 192.0.2.10
+    port: 22
+    username: root
+    password_ref: env:FORGEPILOT_ROUTER1_PASSWORD
+    authorized: false            # 改成 true 才允许写操作（仍需人工确认）
+    tags: [lab, openwrt]
+  - id: ont-huawei-1
+    family: ont
+    adapter: huawei-ont
+    host: 192.0.2.20
+    console_url: http://192.0.2.20/
+    username: useradmin
+    password_ref: env:FORGEPILOT_ONT1_PASSWORD
+    authorized: false
+    tags: [lab, ont]
+  - id: switch-1
+    family: switch
+    adapter: generic-switch
+    host: 192.0.2.30
+    port: 22
+    username: admin
+    password_ref: env:FORGEPILOT_SWITCH1_PASSWORD
+    authorized: false
+    tags: [lab, switch]
+  - id: server-1
+    family: generic
+    adapter: generic-device
+    host: 192.0.2.40
+    authorized: false
+    tags: [lab, server]

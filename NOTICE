@@ -1,0 +1,10 @@
+ForgePilot
+Copyright 2026 ForgePilot Contributors
+
+This repository's original code and documentation are licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+ForgePilot is an integration project. It does NOT vendor or relicense
+third-party source code. Every external project it integrates with keeps its
+own license and copyright; see THIRD_PARTY_LICENSES.md for the full list,
+usage mode, and obligations.

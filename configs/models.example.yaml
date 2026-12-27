@@ -1,0 +1,28 @@
+# AI 模型端点示例 —— 统一 OpenAI 兼容接口，不锁定任何厂商。
+# 任何支持 /v1/chat/completions 的服务（Ollama / vLLM / LiteLLM / 云端 API）都可以填在这里。
+# API Key 只写环境变量引用，不要写明文。
+
+version: 1
+default: local-ollama
+
+providers:
+  local-ollama:
+    base_url: http://127.0.0.1:11434/v1
+    api_key_ref: null               # 本地模型不需要 key
+    model: qwen2.5-coder:14b
+    notes: 完全本地运行；供 OpenHands / OpenCode / Aider 共用
+  local-vllm:
+    base_url: http://127.0.0.1:8000/v1
+    api_key_ref: null
+    model: Qwen/Qwen2.5-Coder-32B-Instruct
+    notes: 需要 GPU
+  cloud-openai-compatible:
+    base_url: https://api.example.com/v1
+    api_key_ref: env:FORGEPILOT_LLM_API_KEY
+    model: your-model-name
+    notes: 任意商业或自建 OpenAI 兼容网关；可随时替换
+
+routing:
+  coding: local-ollama
+  planning: local-ollama
+  vision: cloud-openai-compatible     # Computer Use 的视觉理解可用多模态端点

@@ -1,0 +1,26 @@
+schema_version: 1
+project: platformio-core
+repo: platformio/platformio-core
+url: https://github.com/platformio/platformio-core
+layer: firmware
+license_spdx: Apache-2.0
+license_file: https://github.com/platformio/platformio-core/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 9735
+last_pushed: '2026-12-24'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- embedded-build
+- firmware-build
+- unit-test
+- flashing
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层嵌入式构建/烧录/测试统一入口（PlatformIO）。

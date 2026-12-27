@@ -1,0 +1,24 @@
+schema_version: 1
+project: tftpy
+repo: msoulier/tftpy
+url: https://github.com/msoulier/tftpy
+layer: networking
+license_spdx: MIT
+license_file: https://github.com/msoulier/tftpy/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 197
+last_pushed: '2026-09-20'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- tftp-client
+- tftp-server
+forges_links:
+- workflows/flashing/flash-router.workflow.yaml
+- workflows/firmware/firmware-upgrade.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层跨平台 TFTP 库：固件传输/救砖场景。Rust 侧以受控子进程桥接（可选），也可改用 Rust TFTP crate 替代。

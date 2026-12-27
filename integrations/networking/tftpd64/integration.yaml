@@ -1,0 +1,24 @@
+schema_version: 1
+project: tftpd64
+repo: PJO2/tftpd64
+url: https://github.com/PJO2/tftpd64
+layer: networking
+license_spdx: GPL-2.0
+license_file: https://github.com/PJO2/tftpd64/blob/HEAD/LICENSE
+language: C
+stars_snapshot: 885
+last_pushed: '2025-10-21'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- tftp-server
+- dhcp
+- windows
+forges_links:
+- workflows/flashing/flash-router.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层 Windows 救砖 TFTP 服务成品（独立进程）。

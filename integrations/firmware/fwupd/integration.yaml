@@ -1,0 +1,26 @@
+schema_version: 1
+project: fwupd
+repo: fwupd/fwupd
+url: https://github.com/fwupd/fwupd
+layer: firmware
+license_spdx: LGPL-2.1
+license_file: https://github.com/fwupd/fwupd/blob/HEAD/LICENSE
+language: C
+stars_snapshot: 4273
+last_pushed: '2026-12-25'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- firmware-update
+- device-enumeration
+- lvfs
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+install:
+- fwupdmgr get-devices
+- fwupdmgr update
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层通用 Linux 设备固件更新（LVFS），CLI 独立进程调用。

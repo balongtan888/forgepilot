@@ -1,0 +1,47 @@
+id: huawei-ont
+vendor: huawei
+family: ont
+display_name: 华为光猫（ONT，通用画像）
+models:
+- HG8*
+- HG6*
+- HN8*
+- HN6*
+- OptiXstar*
+match:
+- type: http_title_regex
+  pattern: Huawei|华为|HG8|HG6|HN8|OptiXstar
+  weight: 0.6
+- type: html_text_regex
+  pattern: Huawei Technologies|华为技术
+  weight: 0.4
+connection_methods:
+- http
+- https
+- tr069
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- backup
+- reboot
+firmware:
+  source: 厂商官方固件（由操作者提供并核验来源）
+  verify: sha256
+rollback_supported: false
+operations:
+  status.read:
+  - observe_web_console
+  - login_with_operator_credential
+  - read_wan_status
+  - record
+  firmware.upgrade:
+  - backup_config
+  - verify_image_sha256
+  - open_upgrade_page
+  - upload_image
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 华为光猫常见型号（HG8145/HG8245/HN8145 等）的通用画像；具体版本以现场 Web 后台为准。
+legal_notes: 仅使用操作者本人拥有的合法管理员凭据；不包含也不允许任何超级密码提取、telnet 破解、提权逻辑。

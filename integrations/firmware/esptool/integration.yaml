@@ -1,0 +1,25 @@
+schema_version: 1
+project: esptool
+repo: espressif/esptool
+url: https://github.com/espressif/esptool
+layer: firmware
+license_spdx: GPL-2.0
+license_file: https://github.com/espressif/esptool/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 6612
+last_pushed: '2026-12-24'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- serial-flashing
+- esp32
+- esp8266
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+- workflows/flashing/flash-router.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层 MCU 烧录：Espressif 芯片串口烧录（GPL-2.0，独立进程调用）。

@@ -1,0 +1,26 @@
+schema_version: 1
+project: rmcp
+repo: modelcontextprotocol/rust-sdk
+url: https://github.com/modelcontextprotocol/rust-sdk
+layer: mcp
+license_spdx: Apache-2.0
+license_file: https://github.com/modelcontextprotocol/rust-sdk/blob/main/LICENSE
+language: Rust
+stars_snapshot: 4281
+last_pushed: '2026-12-24'
+integration_mode: mcp
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- mcp-server
+- mcp-client
+- tool-registry
+- async
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+- workflows/configuration/device-config.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: H 层基础：官方 MCP Rust SDK（RMCP，crate 名 rmcp，Apache-2.0），用于把 adapters/ 暴露为 MCP Server（只读工具先行），全 Rust 技术栈首选。

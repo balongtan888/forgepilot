@@ -1,0 +1,73 @@
+schema_version: 1
+id: flash-router-standard
+name: 路由器刷机工作流（官方支持方式）
+stage: flashing
+description: 按厂商官方支持的方式刷写路由器固件：OpenWrt sysupgrade、官方 Web 升级、TFTP 恢复或串口烧录。
+trigger: 首次刷入 OpenWrt（factory 镜像）、OpenWrt 版本升级或救砖恢复时
+inputs:
+- device_host
+- flashing_method
+- firmware_image
+steps:
+- id: preflight
+  action: preflight
+  description: 确认设备可登录、当前固件版本、硬件版本与目标镜像匹配
+  tool: adapter.identify
+  risk: L0_read
+- id: select_method
+  action: select_method
+  description: 选择刷写方式：sysupgrade（已刷 OpenWrt）/ web-upgrade（官方后台）/ tftp-recovery（救砖）/
+    serial（串口）
+  risk: L0_read
+- id: backup
+  action: backup
+  description: 备份配置/原始信息（可回退的尽量留）
+  tool: netmiko
+  risk: L0_read
+- id: verify_image
+  action: verify_image
+  description: 校验镜像 SHA256 与来源（仅官方渠道）
+  tool: binwalk
+  risk: L0_read
+  on_failure: abort
+- id: confirm
+  action: request_confirmation
+  description: 人工确认刷写（风险提示：断电即变砖）
+  risk: L3_commit
+  requires_confirmation: true
+- id: flash
+  action: flash
+  description: 执行刷写：SSH sysupgrade / 官方 Web 上传 / TFTP 推送 / 串口写 flash
+  tool: netmiko / playwright-mcp / tftpy / pyserial
+  risk: L3_commit
+  requires_confirmation: true
+- id: wait_reboot
+  action: wait_reboot
+  description: 等待设备重启（默认超时 10 分钟）
+  risk: L0_read
+  on_failure: step:recover
+- id: verify
+  action: verify_after_flash
+  description: 登录新系统确认版本与基本连通性
+  tool: adapter.verify
+  risk: L0_read
+  on_failure: step:recover
+- id: recover
+  action: recovery
+  description: 失败恢复：TFTP 模式 / 串口 Console / 官方恢复模式
+  tool: tftpy / tftpd64 / pyserial
+  risk: L3_commit
+  requires_confirmation: true
+verification:
+- 重启后能登录并读出新固件版本
+- 默认网关与管理地址可达
+rollback:
+- TFTP 恢复原厂固件
+- 串口 Console 重刷
+- 恢复备份配置
+related_integrations:
+- firmware/openwrt
+- firmware/esptool
+- networking/tftpy
+- networking/netmiko
+- networking/pyserial

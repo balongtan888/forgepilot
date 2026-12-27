@@ -1,0 +1,11 @@
+# Changelog
+
+## v0.1.0 — 2026-12-27
+
+- 完成 GitHub 开源生态调查（14 类）并形成调研报告与技术组合清单
+- 建立仓库目录结构：docs / integrations / adapters / workflows / scripts / tests / examples / configs / .github
+- 新增 25+ 份集成清单（integration.yaml）、适配器核心框架、光猫 ONT 适配框架、路由器 OpenWrt 适配器
+- 新增 5 类工作流定义（computer-use / ai-coding / firmware / flashing / maintenance）
+- 新增可运行安装脚本（bash + PowerShell，支持 --dry-run）
+- 新增自动化测试与 4 个可运行示例
+- **全项目改为 Rust 实现**：`Cargo.toml` / `src/`（core + adapters + validate + CLI）/ `tests/*.rs`（45 个测试）/ `examples/*/main.rs`（3 个可运行示例）；集成清单移除 `python-lib` 接入方式（7 份改为 `cli` / `subprocess`），MCP 基础改为官方 Rust SDK `rmcp`；安装/验证/CI 全部改为 cargo

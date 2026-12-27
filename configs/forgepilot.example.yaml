@@ -1,0 +1,46 @@
+# ForgePilot 主配置示例（复制为 configs/forgepilot.local.yaml 后按需修改）
+# 不要把真实密码/密钥写进本文件 —— 只写环境变量引用（env:VAR_NAME）。
+
+version: 1
+project: forgepilot
+
+paths:
+  audit_log: var/audit/audit.jsonl
+  computer_use_trace: var/audit/computer-use.jsonl
+  reports: var/reports
+  cache: var/cache
+
+safety:
+  dry_run_default: true          # 所有适配器默认 dry-run
+  require_explicit_authorization: true
+  allowed_subnets:               # nmap/SNMP 扫描只允许这些网段（示例：RFC 5737 文档网段）
+    - "192.0.2.0/24"
+  forbid_terms:                  # 能力描述/需求中禁止出现的词（合规红线）
+    - "bypass auth"
+    - "crack password"
+    - "exploit"
+
+layers:
+  ai_agent:
+    primary: openhands
+    fallback: goose
+  computer_use:
+    primary: cua
+    windows_enhanced: pywinauto
+    fallback: agent-desktop
+  browser:
+    primary: playwright-mcp
+    fallback: browser-use
+  firmware:
+    source: openwrt-firmware-selector
+    verify: sha256
+    analyzer: binwalk
+  networking:
+    primary: netmiko
+    orchestrator: nornir
+    config_management: ansible
+
+workflows:
+  default_dir: workflows
+  require_verification: true
+  require_rollback: true

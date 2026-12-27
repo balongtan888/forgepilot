@@ -1,0 +1,24 @@
+schema_version: 1
+project: noca
+repo: NVIDIA/NOCA
+url: https://github.com/NVIDIA/NOCA
+layer: computer-use
+license_spdx: Apache-2.0
+license_file: https://github.com/NVIDIA/NOCA/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 13534
+last_pushed: '2026-12-23'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: beta
+capabilities:
+- computer-use-agent
+- browser
+- terminal
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: B 层备选：NVIDIA Open Computer Agent（桌面/浏览器/终端的 computer-use agent + CLI）。

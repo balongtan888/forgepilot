@@ -1,0 +1,24 @@
+schema_version: 1
+project: binwalk
+repo: ReFirmLabs/binwalk
+url: https://github.com/ReFirmLabs/binwalk
+layer: firmware
+license_spdx: MIT
+license_file: https://github.com/ReFirmLabs/binwalk/blob/HEAD/LICENSE
+language: Rust
+stars_snapshot: 14852
+last_pushed: '2026-08-11'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- firmware-analysis
+- image-extraction
+- signature-scan
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层固件识别/校验：判断镜像格式、解包、签名扫描。

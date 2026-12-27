@@ -1,0 +1,24 @@
+schema_version: 1
+project: cline
+repo: cline/cline
+url: https://github.com/cline/cline
+layer: ai-agent
+license_spdx: Apache-2.0
+license_file: https://github.com/cline/cline/blob/HEAD/LICENSE
+language: TypeScript
+stars_snapshot: 72392
+last_pushed: '2026-12-23'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: beta
+capabilities:
+- coding
+- ide-extension
+- sdk
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: 备选：IDE 内自主编码 Agent（SDK / IDE 扩展 / CLI）。

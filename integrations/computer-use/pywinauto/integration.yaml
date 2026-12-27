@@ -1,0 +1,25 @@
+schema_version: 1
+project: pywinauto
+repo: pywinauto/pywinauto
+url: https://github.com/pywinauto/pywinauto
+layer: computer-use
+license_spdx: BSD-3-Clause
+license_file: https://github.com/pywinauto/pywinauto/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 6521
+last_pushed: '2026-11-08'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- windows-ui-automation
+- uia
+- win32-controls
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+install:
+- 'pip install pywinauto  # 仅 Windows'
+config_refs:
+- configs/forgepilot.example.yaml
+notes: B 层 Windows 增强：通过 UIA/Win32 控件树操作厂商固件升级工具、串口工具、SSH 工具，稳定性优于纯截图。Rust 侧以受控子进程桥接（可选），也可改用 Rust 原生 Windows UI Automation 绑定替代。

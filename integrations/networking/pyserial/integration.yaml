@@ -1,0 +1,24 @@
+schema_version: 1
+project: pyserial
+repo: pyserial/pyserial
+url: https://github.com/pyserial/pyserial
+layer: networking
+license_spdx: BSD-3-Clause
+license_file: https://github.com/pyserial/pyserial/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 3611
+last_pushed: '2026-05-19'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- serial
+- uart
+forges_links:
+- workflows/flashing/flash-router.workflow.yaml
+- workflows/firmware/firmware-upgrade.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层串口通信库（LICENSE.txt 原文确认 BSD-3-Clause）。Rust 侧以受控子进程桥接（可选），也可改用 serialport crate 替代。

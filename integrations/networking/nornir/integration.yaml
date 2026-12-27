@@ -1,0 +1,25 @@
+schema_version: 1
+project: nornir
+repo: nornir-automation/nornir
+url: https://github.com/nornir-automation/nornir
+layer: networking
+license_spdx: Apache-2.0
+license_file: https://github.com/nornir-automation/nornir/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 1647
+last_pushed: '2026-12-23'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- inventory
+- parallel-tasks
+- network-automation
+forges_links:
+- workflows/maintenance/ops-maintenance.workflow.yaml
+- workflows/configuration/device-config.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层批量编排：inventory + 插件化多线程网络自动化框架。Rust 侧以受控子进程桥接（可选），批量编排优先用 Rust 原生并发实现。

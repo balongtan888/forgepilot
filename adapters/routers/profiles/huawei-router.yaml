@@ -1,0 +1,35 @@
+id: huawei-router
+vendor: huawei
+family: router
+display_name: 华为路由器（Web 后台）
+models:
+- AX*
+- WS*
+- Q*
+- H6*
+match:
+- type: http_title_regex
+  pattern: 华为路由|HUAWEI|192.168.3.1
+  weight: 0.5
+connection_methods:
+- http
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- reboot
+firmware:
+  source: 华为消费者官网固件下载
+  verify: sha256
+rollback_supported: false
+operations:
+  firmware.upgrade:
+  - open_web_console
+  - login
+  - match_official_firmware
+  - upload_firmware
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 华为消费级路由器 Web 后台流程。
+legal_notes: 仅限自有或已授权设备。

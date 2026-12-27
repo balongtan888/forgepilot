@@ -1,0 +1,29 @@
+id: generic-ont
+vendor: generic
+family: ont
+display_name: 通用光猫（Web 后台兜底画像）
+models:
+- '*'
+match:
+- type: http_title_regex
+  pattern: 光猫|ONT|光网络终端|宽带
+  weight: 0.3
+connection_methods:
+- http
+- https
+capabilities:
+- status.read
+- config.read
+- reboot
+firmware:
+  source: 厂商官方固件
+  verify: sha256
+rollback_supported: false
+operations:
+  status.read:
+  - observe_web_console
+  - login_with_operator_credential
+  - read_wan_status
+  - record
+notes: 无专属画像的 ONT 兜底：一律走 Computer Use / Playwright MCP 的 Web 后台只读路线。
+legal_notes: 仅使用合法管理员凭据；不进行任何认证绕过。

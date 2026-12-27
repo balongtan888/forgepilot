@@ -1,0 +1,23 @@
+schema_version: 1
+project: cmake
+repo: Kitware/CMake
+url: https://github.com/Kitware/CMake
+layer: development
+license_spdx: BSD-3-Clause
+license_file: https://github.com/Kitware/CMake/blob/HEAD/LICENSE
+language: C
+stars_snapshot: 8203
+last_pushed: '2026-12-27'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- build-system
+- c-cpp
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: D 层通用构建：AI 编程工作流的编译入口（CLI 调用）。

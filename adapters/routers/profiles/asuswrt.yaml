@@ -1,0 +1,36 @@
+id: asuswrt
+vendor: asus
+family: router
+display_name: 华硕路由器（ASUSWRT / Merlin，Web 后台）
+models:
+- RT-*
+- GT-*
+- TUF-*
+- ZenWiFi*
+match:
+- type: http_title_regex
+  pattern: ASUS|华硕|ASUSWRT|Merlin|router\.asus\.com
+  weight: 0.6
+connection_methods:
+- http
+- https
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- reboot
+firmware:
+  source: 华硕官方支持页 / 官方固件
+  verify: sha256
+rollback_supported: false
+operations:
+  firmware.upgrade:
+  - open_web_console
+  - login
+  - match_official_firmware
+  - upload_firmware
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 只走官方 Web 升级流程；不集成 Asuswrt-Merlin 源码。
+legal_notes: 仅限自有或已授权设备。

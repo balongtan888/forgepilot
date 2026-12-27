@@ -1,0 +1,46 @@
+id: fiberhome-ont
+vendor: fiberhome
+family: ont
+display_name: 烽火通信光猫（ONT，通用画像）
+models:
+- HG2*
+- HG5*
+- AN5*
+- '*FiberHome*'
+match:
+- type: http_title_regex
+  pattern: FiberHome|烽火|HG2|HG5
+  weight: 0.6
+- type: html_text_regex
+  pattern: FiberHome|烽火通信
+  weight: 0.4
+connection_methods:
+- http
+- https
+- tr069
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- backup
+- reboot
+firmware:
+  source: 厂商官方固件（由操作者提供并核验来源）
+  verify: sha256
+rollback_supported: false
+operations:
+  status.read:
+  - observe_web_console
+  - login_with_operator_credential
+  - read_wan_status
+  - record
+  firmware.upgrade:
+  - backup_config
+  - verify_image_sha256
+  - open_upgrade_page
+  - upload_image
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 烽火通信光猫通用画像。
+legal_notes: 仅使用合法管理员凭据；不包含绕过认证或提权逻辑。

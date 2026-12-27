@@ -1,0 +1,25 @@
+schema_version: 1
+project: ansible
+repo: ansible/ansible
+url: https://github.com/ansible/ansible
+layer: networking
+license_spdx: GPL-3.0
+license_file: https://github.com/ansible/ansible/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 72157
+last_pushed: '2026-12-23'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- configuration-management
+- idempotent
+- scheduling
+forges_links:
+- workflows/configuration/device-config.workflow.yaml
+- workflows/maintenance/ops-maintenance.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E/F 层配置管理与定时任务（GPL-3.0，独立进程调用，不链接）。

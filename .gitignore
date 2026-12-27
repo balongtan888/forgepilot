@@ -1,0 +1,19 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# ForgePilot runtime
+var/
+*.log
+audit.jsonl
+
+# Local overrides
+.env
+configs/*.local.yaml
+configs/*.local.yml
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forgepilot.dev/schemas/profile.schema.json",
+  "title": "ForgePilot Device Profile",
+  "type": "object",
+  "required": ["id", "vendor", "family", "display_name", "match", "connection_methods", "capabilities"],
+  "additionalProperties": true,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "vendor": {"type": "string"},
+    "family": {"enum": ["ont", "router", "switch", "generic"]},
+    "display_name": {"type": "string"},
+    "models": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "hardware_versions": {"type": "array", "items": {"type": "string"}},
+    "match": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["type", "pattern"],
+        "properties": {
+          "type": {"enum": ["http_title_regex", "ssh_banner_regex", "snmp_sysdescr_regex", "mdns_regex", "mac_oui_regex", "html_text_regex"]},
+          "pattern": {"type": "string", "minLength": 1},
+          "weight": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "connection_methods": {"type": "array", "minItems": 1, "items": {"enum": ["ssh", "telnet", "serial", "http", "https", "tr069", "tftp", "snmp", "usb"]}},
+    "capabilities": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "firmware": {
+      "type": "object",
+      "properties": {
+        "source": {"type": "string"},
+        "verify": {"type": "string"},
+        "allowed_targets": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "rollback_supported": {"type": "boolean"},
+    "operations": {"type": "object"},
+    "notes": {"type": "string"},
+    "legal_notes": {"type": "string"}
+  }
+}

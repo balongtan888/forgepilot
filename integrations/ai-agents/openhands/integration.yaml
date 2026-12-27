@@ -1,0 +1,29 @@
+schema_version: 1
+project: openhands
+repo: OpenHands/OpenHands
+url: https://github.com/OpenHands/OpenHands
+layer: ai-agent
+license_spdx: MIT
+license_file: https://github.com/OpenHands/OpenHands/blob/HEAD/LICENSE
+language: TypeScript
+stars_snapshot: 96475
+last_pushed: '2026-12-27'
+integration_mode: http-api
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- planning
+- coding
+- terminal
+- tool-calling
+- multi-agent
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+- workflows/computer-use/computer-use.workflow.yaml
+install:
+- 见 https://docs.openhands.dev （Agent Canvas 自托管 / Docker）
+config_refs:
+- configs/forgepilot.example.yaml
+notes: A 层主选。OpenHands Agent Canvas：自托管编码 Agent 控制中心，支持任意 OpenAI 兼容 LLM，可通过 software-agent-sdk
+  的 Agent Server REST API 程序化驱动，可驱动 Claude Code/Codex/Gemini/OpenCode 等 ACP Agent。

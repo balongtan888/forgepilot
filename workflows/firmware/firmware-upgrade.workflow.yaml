@@ -1,0 +1,87 @@
+schema_version: 1
+id: firmware-upgrade-standard
+name: 固件管理工作流（识别 → 匹配 → 校验 → 升级 → 验证）
+stage: firmware
+description: 对应 docs/firmware/firmware-workflow.md 的七阶段流程，适用于路由器、光猫、MCU 与通用 Linux
+  设备。
+trigger: 需要对已授权设备进行固件升级、降级或固件校验时
+inputs:
+- device_host
+- device_identity
+- target_version
+- firmware_source
+steps:
+- id: identify
+  action: identify_device
+  description: 读取设备身份：厂商、型号、硬件版本、当前固件版本
+  tool: adapter.identify / netmiko
+  risk: L0_read
+- id: compatibility
+  action: compatibility_check
+  description: 按设备画像比对型号/硬件版本/目标版本；不匹配立即终止
+  tool: adapter.compatibility_check
+  risk: L0_read
+  on_failure: abort
+- id: match_firmware
+  action: match_firmware
+  description: 用 OpenWrt Firmware Selector / 厂商官方页面匹配目标固件并记录来源 URL
+  tool: openwrt-firmware-selector / http
+  risk: L0_read
+- id: verify_image
+  action: verify_image
+  description: SHA256 校验 + binwalk 识别镜像格式/签名
+  tool: binwalk / sha256sum
+  risk: L0_read
+  on_failure: abort
+- id: backup
+  action: backup_config
+  description: 备份当前配置与分区表（能备份什么就备份什么）
+  tool: netmiko / adapter
+  risk: L0_read
+- id: confirm
+  action: request_confirmation
+  description: 展示版本差异、来源与哈希，请求人工确认刷写
+  risk: L3_commit
+  requires_confirmation: true
+- id: upgrade
+  action: perform_upgrade
+  description: 执行升级：OpenWrt sysupgrade / fwupd / 厂商 Web 升级（Computer Use）
+  tool: netmiko / fwupd / playwright-mcp
+  risk: L3_commit
+  requires_confirmation: true
+- id: wait_reboot
+  action: wait_reboot
+  description: 等待设备重启并重新可达（超时=失败）
+  risk: L0_read
+  on_failure: step:rollback
+- id: post_verify
+  action: verify_after_upgrade
+  description: 重新读取版本号、服务状态、连通性；与目标版本比对
+  tool: adapter.verify
+  risk: L0_read
+  on_failure: step:rollback
+- id: rollback
+  action: rollback
+  description: 验证失败时按设备画像回滚（备份配置/旧固件/TFTP 恢复）
+  tool: adapter.rollback / tftpy
+  risk: L3_commit
+  requires_confirmation: true
+- id: record
+  action: record_audit
+  description: 记录完整审计日志
+  risk: L0_read
+verification:
+- 升级后读回的固件版本 == 目标版本
+- 管理面/业务面连通性恢复
+- 审计日志完整（含哈希与确认记录）
+rollback:
+- 恢复备份配置
+- 按画像回滚旧固件（TFTP / 串口 / 官方恢复模式）
+related_integrations:
+- firmware/openwrt-firmware-selector
+- firmware/fwupd
+- firmware/binwalk
+- firmware/esptool
+- firmware/openwrt
+- networking/netmiko
+- networking/tftpy

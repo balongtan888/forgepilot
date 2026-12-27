@@ -1,0 +1,27 @@
+schema_version: 1
+project: playwright-mcp
+repo: microsoft/playwright-mcp
+url: https://github.com/microsoft/playwright-mcp
+layer: browser
+license_spdx: Apache-2.0
+license_file: https://github.com/microsoft/playwright-mcp/blob/HEAD/LICENSE
+language: TypeScript
+stars_snapshot: 41518
+last_pushed: '2026-12-26'
+integration_mode: mcp
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- browser-automation
+- form-fill
+- accessibility-tree
+- screenshots
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+- workflows/configuration/device-config.workflow.yaml
+install:
+- npx @playwright/mcp@latest
+config_refs:
+- configs/forgepilot.example.yaml
+notes: C 层主选：官方 Playwright MCP server。光猫/路由器 Web 管理后台的首选通道（复用登录态、可读可访问性树）。

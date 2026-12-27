@@ -1,0 +1,30 @@
+schema_version: 1
+project: cua
+repo: trycua/cua
+url: https://github.com/trycua/cua
+layer: computer-use
+license_spdx: MIT
+license_file: https://github.com/trycua/cua/blob/HEAD/LICENSE
+language: Rust
+stars_snapshot: 37201
+last_pushed: '2026-12-27'
+integration_mode: mcp
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- screenshot
+- mouse-keyboard
+- window-management
+- cross-platform
+- mcp-server
+- cli
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+install:
+- 'macOS/Linux: /bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"'
+- 'Windows: irm https://cua.ai/driver/install.ps1 | iex'
+config_refs:
+- configs/forgepilot.example.yaml
+notes: B 层主选。Cua Driver：跨 macOS/Windows/Linux 原生 GUI + 浏览器自动化，CLI/MCP/SDK。注意：核心 MIT，但
+  Cua Spaces 为 FSL-1.1-MIT（Source Available）、cua-som 为 AGPL-3.0 —— 只使用 MIT 部分。

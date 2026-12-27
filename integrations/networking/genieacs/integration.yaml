@@ -1,0 +1,26 @@
+schema_version: 1
+project: genieacs
+repo: genieacs/genieacs
+url: https://github.com/genieacs/genieacs
+layer: networking
+license_spdx: AGPL-3.0
+license_file: https://github.com/genieacs/genieacs/blob/HEAD/LICENSE
+language: TypeScript
+stars_snapshot: 844
+last_pushed: '2026-11-18'
+integration_mode: http-api
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- tr069
+- cwmp
+- acs
+- ont-management
+forges_links:
+- workflows/configuration/device-config.workflow.yaml
+- workflows/maintenance/ops-maintenance.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: 光猫集中管理唯一成熟开源路线：TR-069/CWMP ACS，通过 NBI REST API 只读优先调用（独立部署，不修改其代码）。

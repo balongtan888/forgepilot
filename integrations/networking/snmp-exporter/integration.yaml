@@ -1,0 +1,23 @@
+schema_version: 1
+project: snmp-exporter
+repo: prometheus/snmp_exporter
+url: https://github.com/prometheus/snmp_exporter
+layer: networking
+license_spdx: Apache-2.0
+license_file: https://github.com/prometheus/snmp_exporter/blob/HEAD/LICENSE
+language: Go
+stars_snapshot: 2214
+last_pushed: '2026-12-16'
+integration_mode: deploy
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- snmp-metrics
+- prometheus
+forges_links:
+- workflows/maintenance/ops-maintenance.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: G 层轻量 SNMP 指标采集（Prometheus 生态）。

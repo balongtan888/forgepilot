@@ -1,0 +1,24 @@
+schema_version: 1
+project: librenms
+repo: librenms/librenms
+url: https://github.com/librenms/librenms
+layer: networking
+license_spdx: GPL-3.0
+license_file: https://github.com/librenms/librenms/blob/HEAD/LICENSE
+language: PHP
+stars_snapshot: 5095
+last_pushed: '2026-12-27'
+integration_mode: deploy
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- network-monitoring
+- snmp
+- alerting
+forges_links:
+- workflows/maintenance/ops-maintenance.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: G 层可选集中监控（GPL-3.0 含第三方例外，LICENSE.txt 原文确认）；独立部署。

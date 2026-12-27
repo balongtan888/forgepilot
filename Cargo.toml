@@ -1,0 +1,22 @@
+[package]
+name = "forgepilot"
+version = "0.1.0"
+edition = "2021"
+description = "Open-source AI hardware automation and Computer Use integration project (Rust)"
+license = "Apache-2.0"
+repository = "https://github.com/balongtan888/forgepilot"
+readme = "README.md"
+
+[lib]
+name = "forgepilot"
+path = "src/lib.rs"
+
+[[bin]]
+name = "forgepilot"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+regex = "1"

@@ -1,0 +1,24 @@
+schema_version: 1
+project: agent-browser
+repo: vercel-labs/agent-browser
+url: https://github.com/vercel-labs/agent-browser
+layer: browser
+license_spdx: Apache-2.0
+license_file: https://github.com/vercel-labs/agent-browser/blob/HEAD/LICENSE
+language: Rust
+stars_snapshot: 56897
+last_pushed: '2026-12-26'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: beta
+capabilities:
+- browser-automation
+- cli
+- agent-tools
+forges_links:
+- workflows/computer-use/computer-use.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: C 层备选：面向 Agent 的浏览器自动化 CLI。

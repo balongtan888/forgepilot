@@ -1,0 +1,22 @@
+== ForgePilot 路由器自动化案例（OpenWrt，mock transport） ==
+[1] detect                 : true
+[2] identify               : vendor=openwrt model=Xiaomi Mi Router 4A Gigabit Edition firmware=24.10.0 (r28427-6df0e3d02a)
+    evidence               : ["http_title~/LuCI/", "openwrt_release:DISTRIB_ID=OpenWrt"]
+[3] compatibility_check    : ok=true reasons=[] warnings=[]
+[4] plan firmware.upgrade  : 7 steps, requires_confirmation=true
+    1. preflight              risk=L0_read confirm=false — 只读探测：/etc/openwrt_release、/tmp/sysinfo/model、剩余空间与内核版本
+    2. backup_config          risk=L0_read confirm=false — sysupgrade -b /tmp/backup-<ts>.tar.gz 备份当前配置并下载到操作端
+    3. verify_image_sha256    risk=L0_read confirm=false — 校验官方镜像 SHA-256 与 openwrt.org 公布值/Authenticode 签名一致，不通过立即中止
+    4. upload_image           risk=L2_input confirm=false — 通过 SSH/SCP 上传官方 sysupgrade 镜像到 /tmp
+    5. sysupgrade             risk=L3_commit confirm=true — 执行 sysupgrade -v /tmp/<image>.bin（默认保留配置；如有不兼容提示则改用 -n 并人工确认）
+    6. wait_reboot            risk=L0_read confirm=false — 等待设备重启并重新连上 SSH（超时 5 分钟，失败即停止并报告）
+    7. verify_version         risk=L0_read confirm=false — 读取 /etc/openwrt_release 确认 DISTRIB_RELEASE 与目标版本一致
+    notes                  : ["写操作必须先通过 ConsentGuard.authorize 与人工确认", "目标固件必须来自 downloads.openwrt.org 官方或自建 ImageBuilder（校验 SHA-256）", "当前版本: 23.05.5", "目标版本: 24.10.0", "目标镜像 sha256: 8f1c-demo-sha256"]
+[5] apply 未授权             : Some("NotAuthorized: 未授权：adapter=openwrt-router operation=firmware.upgrade。请在确认对设备拥有合法授权后，以 authorized=true 构造 ConsentGuard。")
+[5] apply dry-run           : ok=true detail=dry-run: 未下发任何变更（仅返回计划）
+[6] apply 真实执行(mock)     : ok=true detail=已备份配置并提交 sysupgrade
+    transport 执行命令       : ["sysupgrade -b /tmp/backup.tar.gz", "sysupgrade -v /tmp/firmware.bin"]
+    人工确认提示             : ["[openwrt-router] firmware.upgrade @ 192.0.2.10 包含需确认步骤: sysupgrade"]
+[7] verify                 : ok=true detail=OpenWrt 24.10.0 (r28427-6df0e3d02a)
+[8] health                 : ok=true checks={"identified": true}
+== demo OK ==

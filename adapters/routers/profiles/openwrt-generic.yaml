@@ -1,0 +1,45 @@
+id: openwrt-generic
+vendor: openwrt
+family: router
+display_name: OpenWrt 通用路由器
+models:
+- '*'
+match:
+- type: ssh_banner_regex
+  pattern: OpenWrt
+  weight: 0.6
+- type: http_title_regex
+  pattern: LuCI
+  weight: 0.4
+connection_methods:
+- ssh
+- http
+capabilities:
+- status.read
+- config.read
+- config.write
+- firmware.upgrade
+- backup
+- reboot
+- health.read
+firmware:
+  source: https://firmware-selector.openwrt.org/
+  verify: sha256
+  allowed_targets:
+  - '*'
+rollback_supported: true
+operations:
+  firmware.upgrade:
+  - preflight
+  - backup_config
+  - verify_image_sha256
+  - sysupgrade
+  - wait_reboot
+  - verify_version
+  status.read:
+  - read_openwrt_release
+  - read_sysinfo_board
+  - read_uptime
+  - record
+notes: OpenWrt 官方发行版通用画像；通过 SSH（Netmiko）读 /etc/openwrt_release 与 /tmp/sysinfo/model。
+legal_notes: 仅限自有或已授权设备。

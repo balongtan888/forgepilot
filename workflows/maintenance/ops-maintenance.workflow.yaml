@@ -1,0 +1,64 @@
+schema_version: 1
+id: ops-maintenance-standard
+name: 自动运维工作流（巡检 → 诊断 → 报告 → 受控处置）
+stage: maintenance
+description: 自动运维日常：设备发现 → 状态巡检（ping/SSH/SNMP）→ 指标与日志 → 告警 → 报告；处置动作必须人工确认。
+trigger: 定时（cron）或手动触发网络设备/服务器/硬件设备巡检时
+inputs:
+- inventory
+- checks
+- report_target
+steps:
+- id: load_inventory
+  action: load_inventory
+  description: 读取设备清单（configs/devices.example.yaml 格式）
+  risk: L0_read
+- id: discover
+  action: discover
+  description: 在已授权网段做发现（nmap -sn）并更新清单
+  tool: nmap
+  risk: L0_read
+- id: probe
+  action: probe_health
+  description: 逐台探活：ping / 端口 / SSH 登录 / SNMP
+  tool: netmiko / snmp_exporter / thola
+  risk: L0_read
+- id: collect
+  action: collect_metrics
+  description: 采集指标：在线状态、固件版本、端口状态、流量、光功率（若可读）
+  tool: snmp_exporter / adapter
+  risk: L0_read
+- id: diagnose
+  action: diagnose
+  description: 对异常项做诊断（traceroute / 日志 / 配置比对）
+  risk: L0_read
+- id: report
+  action: write_report
+  description: 生成巡检报告（纯文本/JSON）并写入 var/reports/
+  risk: L0_read
+- id: alert
+  action: notify
+  description: 异常项告警（本地日志 / 邮件 / webhook 按配置）
+  risk: L1_navigate
+- id: remediate
+  action: remediate
+  description: 受控处置：重启服务/重配/升级固件（必须人工确认，走对应工作流）
+  tool: adapter
+  risk: L3_commit
+  requires_confirmation: true
+- id: record
+  action: record_audit
+  description: 记录审计日志
+  risk: L0_read
+verification:
+- 报告生成且包含所有清单设备的状态
+- 异常项有明确诊断结论或待办
+rollback:
+- 处置动作按对应工作流回滚；只读巡检无需回滚
+related_integrations:
+- networking/nornir
+- networking/netmiko
+- networking/snmp-exporter
+- networking/thola
+- networking/librenms
+- networking/genieacs

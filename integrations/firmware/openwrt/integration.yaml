@@ -1,0 +1,25 @@
+schema_version: 1
+project: openwrt
+repo: openwrt/openwrt
+url: https://github.com/openwrt/openwrt
+layer: firmware
+license_spdx: GPL-2.0
+license_file: https://github.com/openwrt/openwrt/blob/HEAD/LICENSE
+language: C
+stars_snapshot: 29917
+last_pushed: '2026-12-27'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- firmware-build
+- imagebuilder
+- sysupgrade
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+- workflows/flashing/flash-router.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层 OpenWrt 构建系统与 ImageBuilder（GPL-2.0，README 原文确认）。仅 CLI 调用，不并入代码。

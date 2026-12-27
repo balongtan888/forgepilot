@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forgepilot.dev/schemas/workflow.schema.json",
+  "title": "ForgePilot Workflow",
+  "type": "object",
+  "required": ["schema_version", "id", "name", "stage", "description", "trigger", "steps", "verification"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "name": {"type": "string"},
+    "stage": {"enum": ["computer-use", "development", "firmware", "flashing", "configuration", "maintenance"]},
+    "description": {"type": "string"},
+    "trigger": {"type": "string"},
+    "inputs": {"type": "array", "items": {"type": "string"}},
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "action", "description"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "action": {"type": "string"},
+          "description": {"type": "string"},
+          "tool": {"type": "string"},
+          "risk": {"enum": ["L0_read", "L1_navigate", "L2_input", "L3_commit", "L4_destructive"]},
+          "requires_confirmation": {"type": "boolean"},
+          "on_failure": {"type": "string"}
+        }
+      }
+    },
+    "verification": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "rollback": {"type": "array", "items": {"type": "string"}},
+    "related_integrations": {"type": "array", "items": {"type": "string"}}
+  }
+}

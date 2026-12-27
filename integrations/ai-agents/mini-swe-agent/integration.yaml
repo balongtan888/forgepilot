@@ -1,0 +1,24 @@
+schema_version: 1
+project: mini-swe-agent
+repo: SWE-agent/mini-swe-agent
+url: https://github.com/SWE-agent/mini-swe-agent
+layer: ai-agent
+license_spdx: MIT
+license_file: https://github.com/SWE-agent/mini-swe-agent/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 10943
+last_pushed: '2026-12-21'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- issue-fixing
+- minimal-agent
+- benchmark
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: D 层自动修复：100 行极简 Agent（SWE-bench 验证），用于 CI/Issue 自动修复闭环。

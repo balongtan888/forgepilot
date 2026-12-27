@@ -1,0 +1,25 @@
+schema_version: 1
+project: nmap
+repo: nmap/nmap
+url: https://github.com/nmap/nmap
+layer: networking
+license_spdx: NPSL-0.95
+license_file: https://github.com/nmap/nmap/blob/HEAD/LICENSE
+language: C
+stars_snapshot: 14378
+last_pushed: '2026-12-27'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- device-discovery
+- port-scan
+- os-fingerprint
+forges_links:
+- workflows/maintenance/ops-maintenance.workflow.yaml
+- workflows/configuration/device-config.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层设备发现：只以子进程读取输出。许可证为 Nmap Public Source License v0.95（非标准 GPL），不得复制其代码/数据文件。

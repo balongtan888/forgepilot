@@ -1,0 +1,42 @@
+id: xiaomi-miwifi
+vendor: xiaomi
+family: router
+display_name: 小米路由器（miWiFi，Web 后台）
+models:
+- AX*
+- AX3000*
+- AX6000*
+- AX9000*
+- BE*
+- R1D
+- R2D
+- R3*
+- R4*
+- RA*
+match:
+- type: http_title_regex
+  pattern: miWiFi|小米路由器|miwifi
+  weight: 0.6
+connection_methods:
+- http
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- reboot
+firmware:
+  source: 小米官方固件下载页
+  verify: sha256
+rollback_supported: false
+operations:
+  firmware.upgrade:
+  - open_web_console
+  - login
+  - check_official_unlock_state
+  - match_official_firmware
+  - upload_firmware
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 官方解锁流程由操作者本人完成；本画像不包含任何漏洞利用。
+legal_notes: 禁止使用 OpenWRTInvasion 等漏洞利用工具。

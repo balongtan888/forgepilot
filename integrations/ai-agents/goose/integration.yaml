@@ -1,0 +1,26 @@
+schema_version: 1
+project: goose
+repo: aaif-goose/goose
+url: https://github.com/aaif-goose/goose
+layer: ai-agent
+license_spdx: Apache-2.0
+license_file: https://github.com/aaif-goose/goose/blob/HEAD/LICENSE
+language: Rust
+stars_snapshot: 58272
+last_pushed: '2026-12-25'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- local-agent
+- tool-calling
+- mcp
+- code-edit
+- execution
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: A 层备选。本地可扩展 AI Agent（Apache-2.0，Rust），支持 MCP 与任意 LLM。

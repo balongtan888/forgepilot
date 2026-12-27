@@ -1,0 +1,24 @@
+schema_version: 1
+project: aider
+repo: Aider-AI/aider
+url: https://github.com/Aider-AI/aider
+layer: ai-agent
+license_spdx: Apache-2.0
+license_file: https://github.com/Aider-AI/aider/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 50621
+last_pushed: '2026-05-22'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- pair-programming
+- patch-edit
+- git-integration
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: D 层小步修改：终端 AI 结对编程，适合仓库内精确补丁。

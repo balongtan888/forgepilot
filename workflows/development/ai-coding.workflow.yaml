@@ -1,0 +1,73 @@
+schema_version: 1
+id: ai-coding-standard
+name: AI 编程工作流（需求 → 代码 → 测试 → 修复 → 提交）
+stage: development
+description: AI 接管软件开发流程：读需求 → 探索仓库 → 计划 → 实现 → 编译 → 自动测试 → 修复 → 审查 diff → 提交。
+trigger: 需要 AI 完成代码修改、功能开发、修 Bug、重构或自动修复 Issue 时
+inputs:
+- task_description
+- repo_path
+- test_command
+steps:
+- id: read_task
+  action: read_task
+  description: 读取需求/Issue，明确验收标准与禁止事项
+  risk: L0_read
+- id: explore
+  action: explore_repo
+  description: 列出目录、读 README/CONTRIBUTING/AGENTS.md、定位相关文件
+  risk: L0_read
+- id: plan
+  action: plan_changes
+  description: 写出改动计划（文件清单 + 验证方式）；大改先让用户确认
+  tool: openhands / opencode
+  risk: L0_read
+- id: implement
+  action: implement_changes
+  description: 实现代码：大改用 opencode，小步补丁用 aider，Issue 修复用 mini-swe-agent
+  tool: opencode / aider / mini-swe-agent
+  risk: L2_input
+- id: build
+  action: build_project
+  description: 编译/构建（CMake / PlatformIO / 对应工具链）
+  tool: cmake / platformio
+  risk: L1_navigate
+- id: test
+  action: run_tests
+  description: 运行自动化测试与静态检查（cargo test --locked）
+  tool: cargo test
+  risk: L1_navigate
+  on_failure: step:fix
+- id: fix
+  action: fix_failures
+  description: 根据失败输出修复；最多 N 轮，仍失败则上报
+  tool: aider / mini-swe-agent
+  risk: L2_input
+  on_failure: step:report
+- id: review
+  action: review_diff
+  description: 审查 git diff：范围是否最小、是否引入许可证不兼容代码、是否含密钥
+  risk: L0_read
+- id: commit
+  action: commit
+  description: '按约定提交（type(scope): summary）'
+  tool: git
+  risk: L3_commit
+  requires_confirmation: true
+- id: record
+  action: record_result
+  description: 记录：任务、改动文件、测试输出摘要、耗时
+  risk: L0_read
+verification:
+- cargo test 全绿 / 构建通过
+- git diff 仅包含任务相关改动
+- 没有引入未登记许可证的第三方代码
+rollback:
+- git revert <commit> 或 git checkout -- <files>
+related_integrations:
+- ai-agents/openhands
+- ai-agents/opencode
+- ai-agents/aider
+- ai-agents/mini-swe-agent
+- development/cmake
+- firmware/platformio-core

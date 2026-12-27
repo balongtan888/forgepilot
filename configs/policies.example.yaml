@@ -1,0 +1,18 @@
+# 自动化策略示例
+version: 1
+confirmation:
+  L3_commit: true          # 必须人工确认
+  L4_destructive: true     # 必须人工确认 + 建议双人复核
+  timeout_seconds: 300
+audit:
+  enabled: true
+  redact_sensitive: true
+firmware:
+  allowed_sources: [official, vendor-verified]
+  require_sha256: true
+  require_backup: true
+  require_post_verify: true
+  require_rollback_plan: true
+reporting:
+  format: text             # 汇报类内容用纯文本
+  output_dir: var/reports

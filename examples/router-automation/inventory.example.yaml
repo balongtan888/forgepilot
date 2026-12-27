@@ -1,0 +1,13 @@
+# 路由器自动化案例的输入清单（示例）
+version: 1
+targets:
+  - id: router-openwrt-1
+    adapter: openwrt-router
+    host: 192.0.2.10
+    port: 22
+    username: root
+    password_ref: env:FORGEPILOT_ROUTER1_PASSWORD
+    authorized: false
+    current_firmware: "23.05.5"
+    target_firmware: "23.05.5"
+    firmware_source: https://firmware-selector.openwrt.org/

@@ -1,0 +1,26 @@
+schema_version: 1
+project: netmiko
+repo: ktbyers/netmiko
+url: https://github.com/ktbyers/netmiko
+layer: networking
+license_spdx: MIT
+license_file: https://github.com/ktbyers/netmiko/blob/HEAD/LICENSE
+language: Python
+stars_snapshot: 4356
+last_pushed: '2026-12-08'
+integration_mode: subprocess
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- ssh-cli
+- multi-vendor
+- device-session
+forges_links:
+- workflows/configuration/device-config.workflow.yaml
+- workflows/firmware/firmware-upgrade.workflow.yaml
+- workflows/maintenance/ops-maintenance.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: E 层主选：多厂商 SSH 会话库（`device_type` 选择驱动），设备 CLI 操作核心。Rust 侧以受控子进程桥接（可选），也可改用 russh/ssh2 等 Rust crate 替代。

@@ -1,0 +1,24 @@
+schema_version: 1
+project: openwrt-firmware-selector
+repo: openwrt/firmware-selector-openwrt-org
+url: https://github.com/openwrt/firmware-selector-openwrt-org
+layer: firmware
+license_spdx: CC0-1.0
+license_file: https://github.com/openwrt/firmware-selector-openwrt-org/blob/HEAD/LICENSE
+language: JavaScript
+stars_snapshot: 167
+last_pushed: '2026-12-14'
+integration_mode: http-api
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- firmware-match
+- firmware-download
+- image-builder
+forges_links:
+- workflows/firmware/firmware-upgrade.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: F 层主选：OpenWrt 官方 Firmware Selector（型号→固件、在线定制构建）。同时可作 ImageBuilder 的入口。

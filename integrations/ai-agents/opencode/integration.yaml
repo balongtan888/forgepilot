@@ -1,0 +1,24 @@
+schema_version: 1
+project: opencode
+repo: anomalyco/opencode
+url: https://github.com/anomalyco/opencode
+layer: ai-agent
+license_spdx: MIT
+license_file: https://github.com/anomalyco/opencode/blob/HEAD/LICENSE
+language: Rust
+stars_snapshot: 236780
+last_pushed: '2026-12-27'
+integration_mode: cli
+local_only: true
+commercial_api_required: false
+maturity: stable
+capabilities:
+- coding
+- terminal
+- multi-model
+forges_links:
+- workflows/development/ai-coding.workflow.yaml
+install: []
+config_refs:
+- configs/forgepilot.example.yaml
+notes: D 层 AI 编程主 CLI：开源编码 Agent（终端优先，MIT）。

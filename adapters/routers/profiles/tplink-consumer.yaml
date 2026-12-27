@@ -1,0 +1,35 @@
+id: tplink-consumer
+vendor: tplink
+family: router
+display_name: TP-Link 消费级路由器（Web 后台）
+models:
+- TL-*
+- Archer*
+- XDR*
+match:
+- type: http_title_regex
+  pattern: TP-Link|TP-LINK|tplogin
+  weight: 0.6
+connection_methods:
+- http
+capabilities:
+- status.read
+- config.read
+- firmware.upgrade
+- reboot
+firmware:
+  source: TP-Link 官方下载页（按硬件版本）
+  verify: sha256
+rollback_supported: false
+operations:
+  firmware.upgrade:
+  - open_web_console
+  - login
+  - read_hardware_version
+  - match_official_firmware
+  - upload_firmware
+  - confirm_upgrade
+  - wait_reboot
+  - verify_version
+notes: 仅走官方 Web 后台升级流程（Playwright MCP / Computer Use），须匹配硬件版本（V1/V2...）。
+legal_notes: 仅限自有或已授权设备；不绕过登录认证。
