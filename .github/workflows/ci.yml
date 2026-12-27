@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.toml', 'Cargo.lock') }}
+      - name: Build
+        run: cargo build --locked
+      - name: Validate manifests / profiles / workflows
+        run: cargo run --quiet --locked -- validate
+      - name: Run tests
+        run: cargo test --locked
+      - name: Installer dry-run
+        run: bash scripts/install/install.sh --dry-run
+      - name: Examples
+        run: |
+          cargo run --quiet --locked --example router-automation > /dev/null
+          cargo run --quiet --locked --example ont-framework > /dev/null
+          cargo run --quiet --locked --example ops-automation > /dev/null
