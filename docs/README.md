@@ -15,6 +15,6 @@
 | [hardware/device-support-matrix.md](hardware/device-support-matrix.md) | 首批目标设备支持矩阵与路线 |
 | [firmware/firmware-workflow.md](firmware/firmware-workflow.md) | 固件管理工作流（识别→匹配→校验→升级→验证） |
 | [integrations/integration-model.md](integrations/integration-model.md) | 集成清单（integration.yaml）规范 |
-| [policies/license-policy.md](policies/license-policy.md) | 许可证策略（Apache-2.0 与 PolyForm 非商业方案） |
+| [policies/license-policy.md](policies/license-policy.md) | 许可证策略（MITNC-1.0 源码可用协议） |
 | [policies/safety-and-legal.md](policies/safety-and-legal.md) | 安全与合规边界 |
 | [ROADMAP.md](ROADMAP.md) | 路线图 |

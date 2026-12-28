@@ -7,7 +7,7 @@
 1. 先读 `docs/research/evaluation-checklist.md`：任何新接入的开源项目都必须填写评估清单，并新增/更新 `integrations/<层>/<name>/integration.yaml`。
 2. 任何新增的自研模块必须在 PR 描述中回答 5 个问题（为什么现有开源不能解决 / 为什么自研 / 与谁连接 / 如何测试 / 如何扩展）。
 3. 许可证：新增第三方项目必须同步更新 `THIRD_PARTY_LICENSES.md`；禁止引入破解、提权、绕过认证、反检测类项目。
-4. 本项目自有代码使用 Apache-2.0，提交即表示同意以该许可证发布。
+4. 本项目自有代码使用 MIT + NO CLAUDE License（MITNC-1.0，源码可用协议，明确排除 Anthropic / Claude 及相关主体），提交即表示同意以该许可证发布。
 
 ## 目录约定
 

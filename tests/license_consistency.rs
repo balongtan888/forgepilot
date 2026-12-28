@@ -20,14 +20,14 @@ fn every_manifest_url_and_license_mentioned() {
 }
 
 #[test]
-fn own_license_is_apache_2_0_and_notice_exists() {
+fn own_license_is_mitnc_1_0_and_notice_exists() {
     let lic = std::fs::read_to_string(repo_root().join("LICENSE")).unwrap();
-    assert!(lic.contains("Apache License"));
-    assert!(lic.contains("Version 2.0"));
+    assert!(lic.contains("MIT + NO CLAUDE License (MITNC-1.0)"));
+    assert!(lic.contains("SPDX-License-Identifier: LicenseRef-MITNC-1.0"));
     let notice = std::fs::read_to_string(repo_root().join("NOTICE")).unwrap();
     assert!(notice.contains("ForgePilot"));
     let cargo = std::fs::read_to_string(repo_root().join("Cargo.toml")).unwrap();
-    assert!(cargo.contains("license = \"Apache-2.0\""));
+    assert!(cargo.contains("license-file = \"LICENSE\""));
 }
 
 #[test]

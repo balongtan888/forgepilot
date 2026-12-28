@@ -5,7 +5,7 @@
 ForgePilot 不是一套从零开发的大型商业软件，也不重复造轮子。它是一层**开源的集成工程**：用统一的集成清单（Integration Manifest）、设备适配器（Adapter）和自动化工作流（Workflow），把 GitHub 上成熟的开源项目连接成一个可本地运行、不锁定 AI 厂商、跨厂商硬件的自动化体系。
 
 - **实现语言：Rust**（库 `src/lib.rs`、CLI `src/main.rs`、测试 `tests/*.rs`、示例 `examples/*/main.rs`，`Cargo.toml` 统一管理）
-- 许可证（本项目自有代码与文档）：[Apache-2.0](LICENSE)
+- 许可证（本项目自有代码与文档）：[MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)（源码可用协议，非 OSI 标准开源，非 Non-Commercial）
 - 第三方项目许可证与义务：[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 - 生态调研：[docs/research/open-source-ecosystem-survey.md](docs/research/open-source-ecosystem-survey.md)
 - 技术组合：[docs/architecture/tech-stack.md](docs/architecture/tech-stack.md)
@@ -136,6 +136,6 @@ cd <你的 forgepilot 目录>; powershell -ExecutionPolicy Bypass -File .\script
 
 ## 许可证
 
-- 本项目自有代码与文档：**Apache License 2.0**（`LICENSE`）。
+- 本项目自有代码与文档：**MIT + NO CLAUDE License（MITNC-1.0）**（`LICENSE`）—— MIT 风格授权，明确排除 Anthropic / Claude 及相关主体；属于源码可用（Source Available）协议，**不是 OSI 标准开源许可证**，也**不是 Non-Commercial 非商业协议**（普通开发者、企业、创业公司均可商用、修改、再分发）。
 - 所有被集成的第三方项目保留各自许可证，本项目不复制其源码、不改写其许可证，清单见 `THIRD_PARTY_LICENSES.md`。
-- 若项目方未来希望限制商业使用，可参考 `docs/policies/license-policy.md` 中的「Source Available（PolyForm Noncommercial 1.0.0）」方案；该方案**不是** OSI 开源许可证，不能写成「MIT-NC」。
+- 许可证选型与第三方合规策略见 `docs/policies/license-policy.md`。

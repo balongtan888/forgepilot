@@ -3,7 +3,7 @@ name = "forgepilot"
 version = "0.1.0"
 edition = "2021"
 description = "Open-source AI hardware automation and Computer Use integration project (Rust)"
-license = "Apache-2.0"
+license-file = "LICENSE"
 repository = "https://github.com/balongtan888/forgepilot"
 readme = "README.md"
 

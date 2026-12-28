@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-28
+
+- 许可协议由 Apache-2.0 统一改为 **MIT + NO CLAUDE License（MITNC-1.0）**（源码可用协议，非 OSI 标准开源，非 Non-Commercial，排除 Anthropic / Claude 及相关主体）；`Cargo.toml` 改为 `license-file = "LICENSE"`，同步更新 `NOTICE`、README、CONTRIBUTING、许可证策略文档与 `tests/license_consistency.rs`。
+
 ## v0.1.0 — 2026-12-27
 
 - 完成 GitHub 开源生态调查（14 类）并形成调研报告与技术组合清单
