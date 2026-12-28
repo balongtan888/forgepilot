@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0] - 2026-12-28
+
+### Fixed
+- `validate_in` 现在对 profile/workflow 也使用传入的根目录，修复临时根目录/测试隔离校验误报。
+
+### Changed
+- 设备画像正则按 pattern 缓存，避免每次匹配重复编译正则。
+- `audit-tail` 改为从日志文件尾部按块读取，内存占用不随历史日志增长。
+- 清理 clippy 告警（`RiskLevel` 默认派生、确认回调类型别名）。
+
+
 ## v0.2.0 — 2026-12-28
 
 - 新增 `forgepilot simulate --workflow <id> [--json]`：只读演练工作流，输出步骤顺序、风险级别、工具、人工确认门禁、验收项与回滚路径；未知工作流与缺参数返回非零退出码，附 CLI 集成测试。

@@ -9,10 +9,12 @@ use crate::core::errors::{AdapterError, Result};
 use crate::core::models::Plan;
 use std::cell::RefCell;
 
+type ConfirmFn = Box<dyn Fn(&str) -> bool>;
+
 pub struct ConsentGuard {
     pub authorized: bool,
     pub operator: String,
-    confirm: Option<Box<dyn Fn(&str) -> bool>>,
+    confirm: Option<ConfirmFn>,
     history: RefCell<Vec<String>>,
 }
 

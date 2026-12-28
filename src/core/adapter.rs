@@ -14,6 +14,27 @@ use crate::core::models::*;
 use crate::core::profile::Profile;
 use regex::Regex;
 use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+static REGEX_CACHE: OnceLock<Mutex<HashMap<String, Regex>>> = OnceLock::new();
+
+fn cached_regex(pattern: &str) -> Option<Regex> {
+    let cache = REGEX_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut guard = cache.lock().ok()?;
+    if let Some(re) = guard.get(pattern) {
+        return Some(re.clone());
+    }
+    match Regex::new(pattern) {
+        Ok(re) => {
+            if guard.len() < 4096 {
+                guard.insert(pattern.to_string(), re.clone());
+            }
+            Some(re)
+        }
+        Err(_) => None,
+    }
+}
 
 /// 极简 glob 匹配：支持 `*` 与 `?`。
 pub fn glob_match(pattern: &str, text: &str) -> bool {
@@ -60,7 +81,7 @@ pub fn match_evidence(profile: &Profile, signals: &Value) -> Vec<String> {
             continue;
         }
         let pat = format!("(?i){}", rule.pattern);
-        if let Ok(re) = Regex::new(&pat) {
+        if let Some(re) = cached_regex(&pat) {
             if re.is_match(text) {
                 hits.push(format!("{key}~/{}/", rule.pattern));
             }

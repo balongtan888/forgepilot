@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 /// 操作风险分级（见 docs/computer-use/safety-model.md）。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum RiskLevel {
+    #[default]
     #[serde(rename = "L0_read")]
     L0Read,
     #[serde(rename = "L1_navigate")]
@@ -40,12 +41,6 @@ impl RiskLevel {
             "L4_destructive" => Some(RiskLevel::L4Destructive),
             _ => None,
         }
-    }
-}
-
-impl Default for RiskLevel {
-    fn default() -> Self {
-        RiskLevel::L0Read
     }
 }
 

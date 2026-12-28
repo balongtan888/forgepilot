@@ -287,9 +287,14 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
 }
 
 pub fn validate_profile(path: &Path) -> Vec<String> {
+    let root = path.ancestors().nth(4).unwrap_or_else(|| Path::new("."));
+    validate_profile_in(path, root)
+}
+
+fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
     let mut errs = Vec::new();
     let rel = path
-        .strip_prefix(crate::repo_root())
+        .strip_prefix(root)
         .unwrap_or(path)
         .display()
         .to_string();
@@ -358,9 +363,13 @@ pub fn validate_profile(path: &Path) -> Vec<String> {
 }
 
 pub fn validate_workflow(path: &Path) -> Vec<String> {
+    let root = path.ancestors().nth(3).unwrap_or_else(|| Path::new("."));
+    validate_workflow_in(path, root)
+}
+
+fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
     let mut errs = Vec::new();
-    let root = crate::repo_root();
-    let rel = path.strip_prefix(&root).unwrap_or(path).display().to_string();
+    let rel = path.strip_prefix(root).unwrap_or(path).display().to_string();
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -490,10 +499,10 @@ pub fn validate_in(root: &std::path::Path) -> Vec<String> {
         errs.extend(validate_integration(&p).into_iter().map(|e| format!("[integration] {e}")));
     }
     for p in profile_paths(root) {
-        errs.extend(validate_profile(&p).into_iter().map(|e| format!("[profile] {e}")));
+        errs.extend(validate_profile_in(&p, root).into_iter().map(|e| format!("[profile] {e}")));
     }
     for p in workflow_paths(root) {
-        errs.extend(validate_workflow(&p).into_iter().map(|e| format!("[workflow] {e}")));
+        errs.extend(validate_workflow_in(&p, root).into_iter().map(|e| format!("[workflow] {e}")));
     }
     errs
 }
@@ -510,5 +519,33 @@ mod unit_tests {
         assert!(!repo_ok("owner/name/extra"));
         assert!(date_ok("2026-12-27"));
         assert!(!date_ok("2026/12/27"));
+    }
+}
+
+#[cfg(test)]
+mod root_scope_tests {
+    use super::*;
+
+    #[test]
+    fn validate_in_uses_supplied_root_for_profiles_and_workflows() {
+        let root = std::env::temp_dir().join(format!("forgepilot-validate-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let profile = root.join("adapters/router/profiles/demo.yaml");
+        let workflow = root.join("workflows/configuration/demo.workflow.yaml");
+        fs::create_dir_all(profile.parent().unwrap()).unwrap();
+        fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+        fs::write(
+            &profile,
+            "id: demo\nvendor: Acme\nfamily: router\ndisplay_name: Demo\nmatch:\n  - type: http_title_regex\n    pattern: Demo\nconnection_methods: [https]\ncapabilities: [status]\n",
+        )
+        .unwrap();
+        fs::write(
+            &workflow,
+            "schema_version: 1\nid: demo-flow\nname: Demo\nstage: configuration\ndescription: Demo\ntrigger: manual\nsteps:\n  - id: s1\n    action: read\n    description: read only\nverification: [ok]\nrollback: [none]\n",
+        )
+        .unwrap();
+        let errs = validate_in(&root);
+        assert!(errs.is_empty(), "unexpected validation errors: {errs:?}");
+        let _ = fs::remove_dir_all(&root);
     }
 }

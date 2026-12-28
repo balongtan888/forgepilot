@@ -1,8 +1,8 @@
 //! JSONL 审计日志。所有写入与关键读操作都记录一条。
 
 use serde_json::{Map, Value};
-use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -83,18 +83,52 @@ impl AuditLog {
         rec
     }
 
-    /// 读取最后 n 条记录。
+    /// 读取最后 n 条记录。只从文件尾部按块倒读，避免把大日志整份载入内存。
     pub fn tail(&self, n: usize) -> Vec<Value> {
-        if self.disabled {
+        if self.disabled || n == 0 {
             return vec![];
         }
-        let Ok(text) = fs::read_to_string(&self.path) else {
+        let Ok(mut fh) = File::open(&self.path) else {
             return vec![];
         };
-        let lines: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
-        let start = lines.len().saturating_sub(n);
-        lines[start..]
-            .iter()
+        let Ok(len) = fh.metadata().map(|m| m.len()) else {
+            return vec![];
+        };
+        if len == 0 {
+            return vec![];
+        }
+        const CHUNK: u64 = 8192;
+        let mut buf: Vec<u8> = Vec::new();
+        let mut pos = len;
+        while pos > 0 {
+            let take = CHUNK.min(pos);
+            pos -= take;
+            let mut chunk = vec![0u8; take as usize];
+            if fh.seek(SeekFrom::Start(pos)).is_err() || fh.read_exact(&mut chunk).is_err() {
+                return vec![];
+            }
+            chunk.extend_from_slice(&buf);
+            buf = chunk;
+            let newlines = buf.iter().filter(|&&b| b == b'\n').count();
+            let effective = if buf.last() == Some(&b'\n') {
+                newlines.saturating_sub(1)
+            } else {
+                newlines
+            };
+            if effective >= n {
+                break;
+            }
+        }
+        let text = String::from_utf8_lossy(&buf);
+        let mut lines: Vec<&str> = text
+            .lines()
+            .filter(|l| !l.trim().is_empty())
+            .rev()
+            .take(n)
+            .collect();
+        lines.reverse();
+        lines
+            .into_iter()
             .filter_map(|l| serde_json::from_str::<Value>(l).ok())
             .collect()
     }
@@ -136,4 +170,25 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
     let d = (doy - (153 * mp + 2) / 5 + 1) as u32; // [1, 31]
     let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
     (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+#[cfg(test)]
+mod tail_tests {
+    use super::*;
+
+    #[test]
+    fn tail_reads_last_records_from_large_file() {
+        let path = std::env::temp_dir().join(format!("forgepilot-audit-{}.jsonl", std::process::id()));
+        let _ = fs::remove_file(&path);
+        let log = AuditLog::with_path(&path);
+        for i in 0..2000 {
+            log.log("tick", serde_json::json!({"i": i}));
+        }
+        let tail = log.tail(7);
+        assert_eq!(tail.len(), 7);
+        assert_eq!(tail[0]["i"], 1993);
+        assert_eq!(tail[6]["i"], 1999);
+        assert_eq!(log.tail(0).len(), 0);
+        let _ = fs::remove_file(&path);
+    }
 }
