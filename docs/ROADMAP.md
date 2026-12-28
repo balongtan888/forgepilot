@@ -10,11 +10,11 @@
 - [x] 安装脚本（bash + PowerShell）、CLI、自动化测试、自动运维案例
 - [x] 全项目 Rust 实现（Cargo.toml / src / tests/*.rs / examples/*/main.rs）
 
-## v0.2（下一阶段）
+## v0.2（进行中）
 - [ ] 用 cua + Playwright MCP 在真机上跑通「光猫 Web 后台只读巡检」示例
 - [ ] 接入 OpenHands Agent Canvas（本地 Docker）并录制一条完整 AI 编程 trace
 - [ ] OpenWrt Firmware Selector JSON 接口的真实查询封装（`src/adapters/firmware/selector.rs`）
-- [ ] `forgepilot` CLI（`src/main.rs`）增加 `simulate --workflow` 子命令（`audit-tail` 已实现）
+- [x] `forgepilot` CLI（`src/main.rs`）增加 `simulate --workflow <id> [--json]` 只读工作流演练子命令（输出步骤、风险级别、人工确认门禁、验收与回滚；`audit-tail` 已实现）
 
 ## v0.3
 - [ ] MCP Server 暴露适配器只读工具（基于 modelcontextprotocol/rust-sdk，crate `rmcp`）

@@ -1,5 +1,5 @@
 //! forgepilot CLI（Rust）：
-//!   forgepilot doctor | list [--type all|integrations|adapters|workflows] | validate | audit-tail [-n N] | help
+//!   forgepilot doctor | list [--type all|integrations|adapters|workflows] | validate | simulate --workflow ID | audit-tail [-n N] | help
 
 use forgepilot::core::audit::AuditLog;
 use forgepilot::core::registry::AdapterRegistry;
@@ -15,6 +15,7 @@ fn main() -> ExitCode {
         "doctor" => cmd_doctor(),
         "list" => cmd_list(&args[1..]),
         "validate" => cmd_validate(),
+        "simulate" => cmd_simulate(&args[1..]),
         "audit-tail" => cmd_audit_tail(&args[1..]),
         "help" | "-h" | "--help" => {
             print_help();
@@ -37,6 +38,7 @@ fn print_help() {
     println!("  doctor                 检查运行环境（仓库目录 / 清单数量 / 适配器注册）");
     println!("  list [--type T]        列出 integrations / adapters / workflows（默认 all）");
     println!("  validate               校验 integrations / profiles / workflows 清单");
+    println!("  simulate --workflow ID 演练一条工作流（只读，不执行真实操作；支持 --json）");
     println!("  audit-tail [-n N]      查看最近 N 条审计日志（默认 10）");
     println!("  help                   显示本帮助");
 }
@@ -174,6 +176,123 @@ fn cmd_validate() -> ExitCode {
         println!("结论: 发现 {} 个问题", errs.len());
         ExitCode::from(1)
     }
+}
+
+fn cmd_simulate(args: &[String]) -> ExitCode {
+    let Some(wanted) = option_value(args, "--workflow") else {
+        eprintln!("用法: forgepilot simulate --workflow <workflow-id> [--json]");
+        return ExitCode::from(2);
+    };
+    let root = forgepilot::repo_root();
+    let path = validate::workflow_paths(&root)
+        .into_iter()
+        .find(|p| {
+            read_json(p)
+                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+                .as_deref()
+                == Some(wanted)
+        });
+    let Some(path) = path else {
+        eprintln!("未找到工作流: {wanted}（可用 `forgepilot list --type workflows` 查看）");
+        return ExitCode::from(1);
+    };
+    let errs = validate::validate_workflow(&path);
+    if !errs.is_empty() {
+        for e in &errs {
+            eprintln!("[ERR] {e}");
+        }
+        return ExitCode::from(1);
+    }
+    let Some(v) = read_json(&path) else {
+        eprintln!("无法读取工作流: {}", path.display());
+        return ExitCode::from(1);
+    };
+    let g = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
+    let steps = v.get("steps").and_then(Value::as_array).cloned().unwrap_or_default();
+    let str_list = |k: &str| -> Vec<String> {
+        v.get(k)
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+            .unwrap_or_default()
+    };
+    let json_flag = args.iter().any(|a| a == "--json");
+    if json_flag {
+        let step_json: Vec<Value> = steps
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                serde_json::json!({
+                    "index": i + 1,
+                    "id": s.get("id").cloned().unwrap_or(Value::Null),
+                    "action": s.get("action").cloned().unwrap_or(Value::Null),
+                    "description": s.get("description").cloned().unwrap_or(Value::Null),
+                    "risk": s.get("risk").cloned().unwrap_or(Value::Null),
+                    "tool": s.get("tool").cloned().unwrap_or(Value::Null),
+                    "requires_confirmation": s.get("requires_confirmation").and_then(Value::as_bool).unwrap_or(false),
+                    "on_failure": s.get("on_failure").cloned().unwrap_or(Value::Null),
+                })
+            })
+            .collect();
+        let out = serde_json::json!({
+            "simulated": true,
+            "workflow": {
+                "id": g("id"),
+                "name": g("name"),
+                "stage": g("stage"),
+                "description": g("description"),
+                "trigger": g("trigger"),
+                "inputs": str_list("inputs"),
+            },
+            "steps": step_json,
+            "verification": str_list("verification"),
+            "rollback": str_list("rollback"),
+            "related_integrations": str_list("related_integrations"),
+        });
+        println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
+        return ExitCode::SUCCESS;
+    }
+    println!("ForgePilot 工作流模拟（只读演练，不执行真实操作）");
+    println!("------------------------------------------------------------");
+    println!("工作流: [{}] {} — {}", g("stage"), g("id"), g("name"));
+    if !g("trigger").is_empty() {
+        println!("触发条件: {}", g("trigger"));
+    }
+    println!("步骤（{}）:", steps.len());
+    let mut gates = 0usize;
+    for (i, s) in steps.iter().enumerate() {
+        let sid = s.get("id").and_then(Value::as_str).unwrap_or("?");
+        let risk = s.get("risk").and_then(Value::as_str).unwrap_or("?");
+        let desc = s.get("description").and_then(Value::as_str).unwrap_or("");
+        let confirm = s.get("requires_confirmation").and_then(Value::as_bool).unwrap_or(false);
+        if confirm {
+            gates += 1;
+        }
+        let gate = if confirm { " [需人工确认]" } else { "" };
+        println!("  {}. [{risk}] {sid}{gate} — {desc}", i + 1);
+        if let Some(tool) = s.get("tool").and_then(Value::as_str) {
+            println!("     tool: {tool}");
+        }
+        if let Some(on_failure) = s.get("on_failure").and_then(Value::as_str) {
+            println!("     on_failure: {on_failure}");
+        }
+    }
+    println!("确认门禁: {gates} 步需人工确认");
+    let verification = str_list("verification");
+    if !verification.is_empty() {
+        println!("验收项:");
+        for x in &verification {
+            println!("  - {x}");
+        }
+    }
+    let rollback = str_list("rollback");
+    if !rollback.is_empty() {
+        println!("回滚:");
+        for x in &rollback {
+            println!("  - {x}");
+        }
+    }
+    println!("结论: 模拟完成（0 个真实操作）");
+    ExitCode::SUCCESS
 }
 
 fn cmd_audit_tail(args: &[String]) -> ExitCode {

@@ -93,8 +93,46 @@ fn cli_help_and_unknown_command() {
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.contains("audit-tail") && s.contains("validate"), "{s}");
+    assert!(s.contains("simulate --workflow"), "{s}");
 
     let out = Command::new(bin()).arg("no-such-command").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("未知命令"));
+}
+
+#[test]
+fn cli_simulate_workflow_prints_plan_without_side_effects() {
+    let out = Command::new(bin())
+        .args(["simulate", "--workflow", "device-config-standard"])
+        .output()
+        .unwrap();
+    let s = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{s}");
+    assert!(s.contains("工作流模拟"), "{s}");
+    assert!(s.contains("device-config-standard"), "{s}");
+    assert!(s.contains("需人工确认"), "{s}");
+    assert!(s.contains("模拟完成（0 个真实操作）"), "{s}");
+
+    let out = Command::new(bin())
+        .args(["simulate", "--workflow", "device-config-standard", "--json"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["simulated"], true);
+    assert_eq!(v["workflow"]["id"], "device-config-standard");
+    assert!(v["steps"].as_array().map(|a| !a.is_empty()).unwrap_or(false));
+}
+
+#[test]
+fn cli_simulate_unknown_workflow_fails() {
+    let out = Command::new(bin())
+        .args(["simulate", "--workflow", "no-such-workflow"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("未找到工作流"));
+
+    let out = Command::new(bin()).arg("simulate").output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
 }

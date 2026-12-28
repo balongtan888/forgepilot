@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased — 2026-12-28
+## v0.2.0 — 2026-12-28
 
+- 新增 `forgepilot simulate --workflow <id> [--json]`：只读演练工作流，输出步骤顺序、风险级别、工具、人工确认门禁、验收项与回滚路径；未知工作流与缺参数返回非零退出码，附 CLI 集成测试。
+- 统一工程化：新增功能建议模板、Issue 配置、PR 模板与 Dependabot 配置，README 增加 CI / 许可 / Rust 徽章，版本升级到 0.2.0。
 - 许可协议由 Apache-2.0 统一改为 **MIT + NO CLAUDE License（MITNC-1.0）**（源码可用协议，非 OSI 标准开源，非 Non-Commercial，排除 Anthropic / Claude 及相关主体）；`Cargo.toml` 改为 `license-file = "LICENSE"`，同步更新 `NOTICE`、README、CONTRIBUTING、许可证策略文档与 `tests/license_consistency.rs`。
 
 ## v0.1.0 — 2026-12-27

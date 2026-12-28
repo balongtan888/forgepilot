@@ -1,5 +1,9 @@
 # ForgePilot
 
+[![CI](https://github.com/balongtan888/forgepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/balongtan888/forgepilot/actions/workflows/ci.yml)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
+
 **开源 AI 硬件自动化与 Computer Use 技术集成项目** — 让 AI 能用开源工具完成编程、操作桌面软件与浏览器、识别硬件、匹配与刷写固件、配置和运维网络设备。
 
 ForgePilot 不是一套从零开发的大型商业软件，也不重复造轮子。它是一层**开源的集成工程**：用统一的集成清单（Integration Manifest）、设备适配器（Adapter）和自动化工作流（Workflow），把 GitHub 上成熟的开源项目连接成一个可本地运行、不锁定 AI 厂商、跨厂商硬件的自动化体系。
@@ -90,6 +94,9 @@ bash scripts/install/install.sh --profile core
 # 3) 查看集成清单与适配器
 cargo run --quiet -- doctor
 cargo run --quiet -- list
+
+# 3b) 只读演练一条工作流（输出步骤 / 风险 / 人工确认门禁，不执行任何真实操作）
+cargo run --quiet -- simulate --workflow device-config-standard
 
 # 4) 运行自动化测试
 cargo test --locked
