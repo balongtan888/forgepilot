@@ -232,6 +232,19 @@ fn repo_ok(s: &str) -> bool {
     })
 }
 
+/// Manifest path references must stay inside the repository: relative,
+/// slash-separated, without `..` or a Windows drive/root prefix.
+fn relative_repo_path_ok(s: &str) -> bool {
+    if s.is_empty() || s.contains('\\') || s.chars().any(char::is_control) {
+        return false;
+    }
+    let path = Path::new(s);
+    !path.is_absolute()
+        && path
+            .components()
+            .all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+}
+
 fn date_ok(s: &str) -> bool {
     let b = s.as_bytes();
     if b.len() != 10
@@ -407,6 +420,9 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
         Some(arr) => {
             for l in arr {
                 match l.as_str() {
+                    Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
+                        "{rel}: forges_links 必须是仓库内相对路径: {s}"
+                    )),
                     Some(s) if !root.join(s).exists() => {
                         errs.push(format!("{rel}: forges_links 路径不存在: {s}"))
                     }
@@ -423,13 +439,23 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
     {
         errs.push(format!("{rel}: notes 不能为空"));
     }
-    if let Some(arr) = v.get("config_refs").and_then(Value::as_array) {
-        for r in arr {
-            if let Some(s) = r.as_str() {
-                if !root.join(s).exists() {
-                    errs.push(format!("{rel}: config_refs 路径不存在: {s}"));
+    if let Some(refs) = v.get("config_refs") {
+        match refs.as_array() {
+            Some(arr) => {
+                for r in arr {
+                    match r.as_str() {
+                        Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
+                            "{rel}: config_refs 必须是仓库内相对路径: {s}"
+                        )),
+                        Some(s) if !root.join(s).exists() => {
+                            errs.push(format!("{rel}: config_refs 路径不存在: {s}"));
+                        }
+                        Some(_) => {}
+                        None => errs.push(format!("{rel}: config_refs 元素必须是字符串")),
+                    }
                 }
             }
+            None => errs.push(format!("{rel}: config_refs 必须是数组")),
         }
     }
     errs
@@ -713,6 +739,45 @@ mod unit_tests {
 #[cfg(test)]
 mod root_scope_tests {
     use super::*;
+
+    #[test]
+    fn manifest_paths_cannot_escape_the_repository() {
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-escape-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let outside = root
+            .parent()
+            .unwrap()
+            .join(format!("forgepilot-secret-{}.txt", std::process::id()));
+        fs::write(&outside, "secret").unwrap();
+        let manifest = root.join("integrations/networking/demo/integration.yaml");
+        fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+        fs::write(
+            &manifest,
+            "schema_version: 1\nproject: demo\nrepo: owner/demo\nurl: https://github.com/owner/demo\nlayer: networking\nlicense_spdx: MIT\nlanguage: Rust\nstars_snapshot: 1\nlast_pushed: 2026-12-27\nintegration_mode: cli\nlocal_only: true\ncommercial_api_required: false\nmaturity: stable\ncapabilities: [status]\nforges_links: [../forgepilot-secret.txt]\nconfig_refs: [/etc/hosts]\nnotes: demo\n",
+        )
+        .unwrap();
+        let errs = validate_integration(&manifest);
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("forges_links 必须是仓库内相对路径")),
+            "{errs:?}"
+        );
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("config_refs 必须是仓库内相对路径")),
+            "{errs:?}"
+        );
+        assert!(relative_repo_path_ok("configs/demo.yaml"));
+        assert!(!relative_repo_path_ok(""));
+        assert!(!relative_repo_path_ok("/etc/hosts"));
+        assert!(!relative_repo_path_ok("configs/../../Cargo.toml"));
+        assert!(!relative_repo_path_ok("configs\\demo.yaml"));
+        let _ = fs::remove_file(&outside);
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn validate_in_uses_supplied_root_for_profiles_and_workflows() {
