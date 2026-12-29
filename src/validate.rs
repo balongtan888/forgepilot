@@ -521,6 +521,14 @@ fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
                         ));
                     }
                 }
+                if let Some(weight) = rule.get("weight").filter(|w| !w.is_null()) {
+                    match weight.as_f64() {
+                        Some(w) if w.is_finite() && (0.0..=1.0).contains(&w) => {}
+                        _ => errs.push(format!(
+                            "{rel}: match.weight 必须是 0 到 1 之间的有限数字"
+                        )),
+                    }
+                }
             }
         }
         _ => errs.push(format!("{rel}: match 必须是非空数组")),
@@ -671,6 +679,15 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                 errs.push(format!("{rel}: related_integrations 元素必须是字符串"));
                 continue;
             };
+            let valid_ref = s
+                .split_once('/')
+                .is_some_and(|(layer, id)| id_ok(layer) && id_ok(id));
+            if !valid_ref {
+                errs.push(format!(
+                    "{rel}: related_integrations 必须是合法的 <layer>/<id> 集成引用（小写字母、数字、连字符）: {s:?}"
+                ));
+                continue;
+            }
             if !root
                 .join("integrations")
                 .join(s)
@@ -807,6 +824,43 @@ mod root_scope_tests {
             errs.iter()
                 .any(|e| e.contains("match.pattern") && e.contains("不是合法正则表达式")),
             "invalid regex must fail validation: {errs:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn invalid_weight_and_traversal_related_integration_are_rejected() {
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-weight-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let profile = root.join("adapters/router/profiles/demo.yaml");
+        let workflow = root.join("workflows/configuration/demo.workflow.yaml");
+        let escaped = root.join("escape/integration.yaml");
+        fs::create_dir_all(profile.parent().unwrap()).unwrap();
+        fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+        fs::create_dir_all(escaped.parent().unwrap()).unwrap();
+        fs::write(
+            &profile,
+            "id: demo\nvendor: Acme\nfamily: router\ndisplay_name: Demo\nmatch:\n  - type: http_title_regex\n    pattern: Demo\n    weight: 1.5\nconnection_methods: [https]\ncapabilities: [status]\n",
+        )
+        .unwrap();
+        fs::write(
+            &workflow,
+            "schema_version: 1\nid: demo-flow\nname: Demo\nstage: configuration\ndescription: Demo\ntrigger: manual\nsteps:\n  - id: s1\n    action: read\n    description: read only\nverification: [ok]\nrollback: [none]\nrelated_integrations: [../escape]\n",
+        )
+        .unwrap();
+        fs::write(&escaped, "schema_version: 1\n").unwrap();
+        let errs = validate_in(&root);
+        assert!(
+            errs.iter().any(|e| e.contains("match.weight")),
+            "out-of-range weight must fail validation: {errs:?}"
+        );
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("related_integrations") && e.contains("集成引用")),
+            "path traversal reference must fail validation: {errs:?}"
         );
         let _ = fs::remove_dir_all(&root);
     }

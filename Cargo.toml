@@ -1,6 +1,6 @@
 [package]
 name = "forgepilot"
-version = "0.9.0"
+version = "0.10.0"
 edition = "2021"
 description = "Open-source AI hardware automation and Computer Use integration project (Rust)"
 license-file = "LICENSE"
