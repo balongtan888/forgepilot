@@ -511,6 +511,15 @@ fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
                 }
                 if p.trim().is_empty() {
                     errs.push(format!("{rel}: match.pattern 不能为空"));
+                } else if MATCH_TYPES.contains(&t) {
+                    // Match rules are regexes compiled with `(?i)` by the
+                    // adapter. Reject invalid patterns at validation time
+                    // instead of letting detection silently never match.
+                    if let Err(e) = regex::Regex::new(&format!("(?i){p}")) {
+                        errs.push(format!(
+                            "{rel}: match.pattern 不是合法正则表达式 {p:?}: {e}"
+                        ));
+                    }
                 }
             }
         }
@@ -776,6 +785,29 @@ mod root_scope_tests {
         assert!(!relative_repo_path_ok("configs/../../Cargo.toml"));
         assert!(!relative_repo_path_ok("configs\\demo.yaml"));
         let _ = fs::remove_file(&outside);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn invalid_profile_regex_is_rejected() {
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-regex-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let profile = root.join("adapters/router/profiles/bad-regex.yaml");
+        fs::create_dir_all(profile.parent().unwrap()).unwrap();
+        fs::write(
+            &profile,
+            "id: bad-regex\nvendor: Acme\nfamily: router\ndisplay_name: Bad\nmatch:\n  - type: http_title_regex\n    pattern: \"[unclosed\"\nconnection_methods: [https]\ncapabilities: [status]\n",
+        )
+        .unwrap();
+        let errs = validate_in(&root);
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("match.pattern") && e.contains("不是合法正则表达式")),
+            "invalid regex must fail validation: {errs:?}"
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
