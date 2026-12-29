@@ -305,6 +305,14 @@ impl BaseAdapter for OpenWrtRouterAdapter {
                     "读不到 DISTRIB_RELEASE，设备可能尚未正常启动".to_string(),
                 ));
             };
+            if let Some(target) = self.firmware_info(ctx).target_version {
+                let target = target.trim();
+                if !target.is_empty() && target != version.trim() {
+                    return Err(AdapterError::VerificationFailed(format!(
+                        "固件版本不匹配：目标 {target}，设备实际为 {version}"
+                    )));
+                }
+            }
             let detail = format!(
                 "OpenWrt {} ({})",
                 version,

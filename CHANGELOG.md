@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.15.0] - 2026-12-30
+
+### Fixed
+- OpenWrt `verify` 在注入传输时校验 `/etc/openwrt_release` 的 `DISTRIB_RELEASE` 与上下文目标固件版本一致，版本不符返回 `VerificationFailed`，不再把升级失败或回滚到旧版本误报为验证通过；新增版本不匹配/匹配回归测试。
+- 清单校验要求 `forges_links`/`config_refs` 的相对路径至少包含一个正常路径组件，拒绝 `.`/`./` 这类当前目录写法；存在性检查新增 `is_file()`，目录不再被当作合法文件引用；新增目录引用回归测试。
+
 ## [0.14.0] - 2026-12-29
 
 ### Fixed

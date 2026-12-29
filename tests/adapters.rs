@@ -277,6 +277,39 @@ fn real_apply_requires_confirmation_and_runs_transport() {
 }
 
 #[test]
+fn verify_rejects_firmware_version_mismatch_against_target() {
+    init_audit_off();
+    let adapter = OpenWrtRouterAdapter::new().with_transport(|cmd| {
+        if cmd.contains("openwrt_release") {
+            Ok("DISTRIB_ID='OpenWrt'\nDISTRIB_RELEASE='23.05.5'\nDISTRIB_REVISION='r1'\n"
+                .to_string())
+        } else {
+            Ok("ok".to_string())
+        }
+    });
+    let ctx = DeviceContext {
+        host: "192.0.2.10".to_string(),
+        dry_run: false,
+        extra: json!({"firmware": {"target_version": "24.10.0"}}),
+        ..Default::default()
+    };
+    let plan = adapter.plan("firmware.upgrade", &ctx).unwrap();
+    let err = adapter.verify(&plan, &ctx).unwrap_err();
+    assert!(
+        matches!(err, AdapterError::VerificationFailed(ref m) if m.contains("24.10.0") && m.contains("23.05.5")),
+        "{err:?}"
+    );
+
+    let matching = DeviceContext {
+        extra: json!({"firmware": {"target_version": "23.05.5"}}),
+        ..ctx.clone()
+    };
+    let ok = adapter.verify(&plan, &matching).unwrap();
+    assert!(ok.ok && ok.verified == Some(true));
+    assert!(ok.detail.contains("23.05.5"));
+}
+
+#[test]
 fn audit_log_redacts_sensitive_fields() {
     let path = temp_audit_path("redact");
     let log = AuditLog::with_path(&path);

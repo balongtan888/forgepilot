@@ -239,13 +239,15 @@ fn relative_repo_path_ok(s: &str) -> bool {
         return false;
     }
     let path = Path::new(s);
-    !path.is_absolute()
-        && path.components().all(|c| {
-            matches!(
-                c,
-                std::path::Component::Normal(_) | std::path::Component::CurDir
-            )
-        })
+    let mut has_normal = false;
+    for c in path.components() {
+        match c {
+            std::path::Component::Normal(_) => has_normal = true,
+            std::path::Component::CurDir => {}
+            _ => return false,
+        }
+    }
+    has_normal
 }
 
 fn date_ok(s: &str) -> bool {
@@ -303,7 +305,7 @@ fn repo_path_exists_inside(root: &Path, rel: &str) -> bool {
     let Ok(candidate) = fs::canonicalize(root.join(rel)) else {
         return false;
     };
-    candidate.starts_with(root_canon)
+    candidate.starts_with(root_canon) && candidate.is_file()
 }
 
 /// Discovered manifest files themselves must resolve inside the repository.
@@ -884,7 +886,42 @@ mod root_scope_tests {
         assert!(!relative_repo_path_ok("/etc/hosts"));
         assert!(!relative_repo_path_ok("configs/../../Cargo.toml"));
         assert!(!relative_repo_path_ok("configs\\demo.yaml"));
+        assert!(!relative_repo_path_ok("."));
+        assert!(!relative_repo_path_ok("./"));
+        assert!(!relative_repo_path_ok("./."));
+        assert!(relative_repo_path_ok("./configs/demo.yaml"));
         let _ = fs::remove_file(&outside);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn manifest_refs_must_point_to_files_not_directories() {
+        let root =
+            std::env::temp_dir().join(format!("forgepilot-validate-dirref-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let manifest = root.join("integrations/networking/demo/integration.yaml");
+        fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+        fs::create_dir_all(root.join("docs")).unwrap();
+        fs::write(root.join("docs/guide.md"), "ok").unwrap();
+        fs::write(
+            &manifest,
+            "schema_version: 1\nproject: demo\nrepo: owner/demo\nurl: https://github.com/owner/demo\nlayer: networking\nlicense_spdx: MIT\nlanguage: Rust\nstars_snapshot: 1\nlast_pushed: 2026-12-27\nintegration_mode: cli\nlocal_only: true\ncommercial_api_required: false\nmaturity: stable\ncapabilities: [status]\nforges_links: [docs, docs/guide.md]\nconfig_refs: [docs]\nnotes: demo\n",
+        )
+        .unwrap();
+        let errs = validate_integration(&manifest);
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("forges_links") && e.contains("docs") && !e.contains("guide.md")),
+            "directory reference must be rejected: {errs:?}"
+        );
+        assert!(
+            errs.iter().any(|e| e.contains("config_refs") && e.contains("docs")),
+            "directory config_ref must be rejected: {errs:?}"
+        );
+        assert!(
+            !errs.iter().any(|e| e.contains("docs/guide.md")),
+            "regular file reference must stay valid: {errs:?}"
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
