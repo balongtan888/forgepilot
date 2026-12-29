@@ -290,6 +290,19 @@ fn rel_root_for(path: &Path) -> PathBuf {
     root
 }
 
+/// A manifest reference must exist and resolve inside the repository root.
+/// `Path::exists` follows symlinks, so a link inside the repo pointing at an
+/// arbitrary host file would otherwise pass validation and leak file existence.
+fn repo_path_exists_inside(root: &Path, rel: &str) -> bool {
+    let Ok(root_canon) = fs::canonicalize(root) else {
+        return false;
+    };
+    let Ok(candidate) = fs::canonicalize(root.join(rel)) else {
+        return false;
+    };
+    candidate.starts_with(root_canon)
+}
+
 pub fn validate_integration(path: &Path) -> Vec<String> {
     let mut errs = Vec::new();
     let root = rel_root_for(path);
@@ -423,8 +436,8 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
                     Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
                         "{rel}: forges_links 必须是仓库内相对路径: {s}"
                     )),
-                    Some(s) if !root.join(s).exists() => {
-                        errs.push(format!("{rel}: forges_links 路径不存在: {s}"))
+                    Some(s) if !repo_path_exists_inside(&root, s) => {
+                        errs.push(format!("{rel}: forges_links 路径不存在或解析到仓库外: {s}"))
                     }
                     Some(_) => {}
                     None => errs.push(format!("{rel}: forges_links 元素必须是字符串")),
@@ -447,8 +460,8 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
                         Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
                             "{rel}: config_refs 必须是仓库内相对路径: {s}"
                         )),
-                        Some(s) if !root.join(s).exists() => {
-                            errs.push(format!("{rel}: config_refs 路径不存在: {s}"));
+                        Some(s) if !repo_path_exists_inside(&root, s) => {
+                            errs.push(format!("{rel}: config_refs 路径不存在或解析到仓库外: {s}"));
                         }
                         Some(_) => {}
                         None => errs.push(format!("{rel}: config_refs 元素必须是字符串")),
@@ -615,6 +628,22 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
             errs.push(format!("{rel}: {s} 不能为空"));
         }
     }
+    if let Some(inputs) = v.get("inputs") {
+        match inputs.as_array() {
+            Some(arr) => {
+                for (i, item) in arr.iter().enumerate() {
+                    if item
+                        .as_str()
+                        .map(|s| s.trim().is_empty())
+                        .unwrap_or(true)
+                    {
+                        errs.push(format!("{rel}: inputs[{i}] 必须是非空字符串"));
+                    }
+                }
+            }
+            None => errs.push(format!("{rel}: inputs 必须是字符串数组")),
+        }
+    }
 
     let mut ids: Vec<String> = Vec::new();
     match v.get("steps").and_then(Value::as_array) {
@@ -627,6 +656,11 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                 for k in STEP_REQUIRED {
                     if !sobj.contains_key(*k) {
                         errs.push(format!("{rel}: steps[{i}] 缺少必填字段 {k}"));
+                    } else if str_field(step, k)
+                        .map(|s| s.trim().is_empty())
+                        .unwrap_or(true)
+                    {
+                        errs.push(format!("{rel}: steps[{i}].{k} 必须是非空字符串"));
                     }
                 }
                 for k in sobj.keys() {
@@ -634,16 +668,50 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                         errs.push(format!("{rel}: steps[{i}] 未知字段 {k}"));
                     }
                 }
-                let sid = str_field(step, "id").unwrap_or("");
+                let sid = str_field(step, "id").map(str::trim).unwrap_or("");
                 if !sid.is_empty() {
                     if ids.iter().any(|x| x == sid) {
                         errs.push(format!("{rel}: steps 里 id 重复: {sid}"));
                     }
                     ids.push(sid.to_string());
                 }
-                let risk = str_field(step, "risk").unwrap_or("");
-                if !risk.is_empty() && RiskStr::parse(risk).is_none() {
-                    errs.push(format!("{rel}: steps[{i}].risk={risk:?} 不在枚举内"));
+                for k in ["tool", "on_failure"] {
+                    if let Some(value) = sobj.get(k) {
+                        if value
+                            .as_str()
+                            .map(|s| s.trim().is_empty())
+                            .unwrap_or(true)
+                        {
+                            errs.push(format!(
+                                "{rel}: steps[{i}].{k} 必须是非空字符串"
+                            ));
+                        }
+                    }
+                }
+                let risk = match sobj.get("risk") {
+                    None => "",
+                    Some(value) => match value.as_str() {
+                        Some(r) if RiskStr::parse(r).is_some() => r,
+                        Some(r) => {
+                            errs.push(format!(
+                                "{rel}: steps[{i}].risk={r:?} 不在枚举内"
+                            ));
+                            ""
+                        }
+                        None => {
+                            errs.push(format!(
+                                "{rel}: steps[{i}].risk 必须是字符串枚举"
+                            ));
+                            ""
+                        }
+                    },
+                };
+                if let Some(value) = sobj.get("requires_confirmation") {
+                    if !value.is_boolean() {
+                        errs.push(format!(
+                            "{rel}: steps[{i}].requires_confirmation 必须是布尔值"
+                        ));
+                    }
                 }
                 if (risk == "L3_commit" || risk == "L4_destructive")
                     && step.get("requires_confirmation").and_then(Value::as_bool) != Some(true)
@@ -668,34 +736,46 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
         _ => errs.push(format!("{rel}: verification 必须是非空数组")),
     }
     match v.get("rollback").and_then(Value::as_array) {
-        Some(arr) if !arr.is_empty() => {}
+        Some(arr) if !arr.is_empty() => {
+            if arr
+                .iter()
+                .any(|x| x.as_str().map(|s| s.trim().is_empty()).unwrap_or(true))
+            {
+                errs.push(format!("{rel}: rollback 元素必须是非空字符串"));
+            }
+        }
         _ => errs.push(format!(
             "{rel}: rollback 必须是非空数组（失败时必须可回滚）"
         )),
     }
-    if let Some(arr) = v.get("related_integrations").and_then(Value::as_array) {
-        for r in arr {
-            let Some(s) = r.as_str() else {
-                errs.push(format!("{rel}: related_integrations 元素必须是字符串"));
-                continue;
-            };
-            let valid_ref = s
-                .split_once('/')
-                .is_some_and(|(layer, id)| id_ok(layer) && id_ok(id));
-            if !valid_ref {
-                errs.push(format!(
-                    "{rel}: related_integrations 必须是合法的 <layer>/<id> 集成引用（小写字母、数字、连字符）: {s:?}"
-                ));
-                continue;
+    if let Some(value) = v.get("related_integrations") {
+        match value.as_array() {
+            Some(arr) => {
+                for r in arr {
+                    let Some(s) = r.as_str() else {
+                        errs.push(format!("{rel}: related_integrations 元素必须是字符串"));
+                        continue;
+                    };
+                    let valid_ref = s
+                        .split_once('/')
+                        .is_some_and(|(layer, id)| id_ok(layer) && id_ok(id));
+                    if !valid_ref {
+                        errs.push(format!(
+                            "{rel}: related_integrations 必须是合法的 <layer>/<id> 集成引用（小写字母、数字、连字符）: {s:?}"
+                        ));
+                        continue;
+                    }
+                    if !root
+                        .join("integrations")
+                        .join(s)
+                        .join("integration.yaml")
+                        .is_file()
+                    {
+                        errs.push(format!("{rel}: related_integrations 引用不存在: {s}"));
+                    }
+                }
             }
-            if !root
-                .join("integrations")
-                .join(s)
-                .join("integration.yaml")
-                .is_file()
-            {
-                errs.push(format!("{rel}: related_integrations 引用不存在: {s}"));
-            }
+            None => errs.push(format!("{rel}: related_integrations 必须是数组")),
         }
     }
     errs
@@ -862,6 +942,84 @@ mod root_scope_tests {
                 .any(|e| e.contains("related_integrations") && e.contains("集成引用")),
             "path traversal reference must fail validation: {errs:?}"
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn malformed_workflow_field_types_are_rejected() {
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-step-types-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let workflow = root.join("workflows/configuration/demo.workflow.yaml");
+        fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+        fs::write(
+            &workflow,
+            "schema_version: 1\nid: demo-flow\nname: Demo\nstage: configuration\ndescription: Demo\ntrigger: manual\ninputs: [null]\nsteps:\n  - id: \"\"\n    action: 123\n    description: read only\n    tool: 5\n    risk: null\n    requires_confirmation: \"yes\"\n    on_failure: []\nverification: [ok]\nrollback: [null]\nrelated_integrations: networking/demo\n",
+        )
+        .unwrap();
+        let errs = validate_in(&root);
+        for needle in [
+            "inputs[0] 必须是非空字符串",
+            "steps[0].id 必须是非空字符串",
+            "steps[0].action 必须是非空字符串",
+            "steps[0].tool 必须是非空字符串",
+            "steps[0].risk 必须是字符串枚举",
+            "steps[0].requires_confirmation 必须是布尔值",
+            "steps[0].on_failure 必须是非空字符串",
+            "rollback 元素必须是非空字符串",
+            "related_integrations 必须是数组",
+        ] {
+            assert!(
+                errs.iter().any(|e| e.contains(needle)),
+                "missing {needle:?} in {errs:?}"
+            );
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_manifest_ref_outside_repo_is_rejected() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-symlink-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let outside = root
+            .parent()
+            .unwrap()
+            .join(format!("forgepilot-symlink-secret-{}.txt", std::process::id()));
+        fs::write(&outside, "secret").unwrap();
+        let manifest = root.join("integrations/networking/demo/integration.yaml");
+        fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+        fs::create_dir_all(root.join("docs")).unwrap();
+        fs::write(root.join("real.txt"), "ok").unwrap();
+        symlink(&outside, root.join("docs/secret.txt")).unwrap();
+        symlink("../real.txt", root.join("docs/ok.txt")).unwrap();
+        fs::write(
+            &manifest,
+            "schema_version: 1\nproject: demo\nrepo: owner/demo\nurl: https://github.com/owner/demo\nlayer: networking\nlicense_spdx: MIT\nlanguage: Rust\nstars_snapshot: 1\nlast_pushed: 2026-12-27\nintegration_mode: cli\nlocal_only: true\ncommercial_api_required: false\nmaturity: stable\ncapabilities: [status]\nforges_links: [docs/ok.txt, docs/secret.txt]\nconfig_refs: [docs/secret.txt]\nnotes: demo\n",
+        )
+        .unwrap();
+        let errs = validate_integration(&manifest);
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("forges_links") && e.contains("docs/secret.txt")),
+            "escape symlink must be rejected: {errs:?}"
+        );
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("config_refs") && e.contains("docs/secret.txt")),
+            "escape symlink config ref must be rejected: {errs:?}"
+        );
+        assert!(
+            !errs.iter().any(|e| e.contains("docs/ok.txt")),
+            "in-repo symlink must remain valid: {errs:?}"
+        );
+        let _ = fs::remove_file(&outside);
         let _ = fs::remove_dir_all(&root);
     }
 

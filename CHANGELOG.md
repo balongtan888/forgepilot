@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.0] - 2026-12-29
+
+### Fixed
+- 工作流校验补齐字段类型与空值检查：`inputs` 必须是字符串数组，步骤 `id`/`action`/`description` 必须是非空字符串，`tool`/`on_failure` 非空字符串，`risk` 必须为合法枚举字符串，`requires_confirmation` 必须为布尔值，`rollback` 元素必须非空，`related_integrations` 非数组时报错；新增畸形工作流回归测试。
+- `forges_links` 与 `config_refs` 改为规范化后校验路径仍位于仓库根目录内，阻止仓库内符号链接指向外部文件绕过存在性检查；新增符号链接越界回归测试。
+
 ## [0.10.0] - 2026-12-29
 
 ### Fixed
