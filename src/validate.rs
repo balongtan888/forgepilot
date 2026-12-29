@@ -306,6 +306,17 @@ fn repo_path_exists_inside(root: &Path, rel: &str) -> bool {
     candidate.starts_with(root_canon)
 }
 
+/// Discovered manifest files themselves must resolve inside the repository.
+/// `sorted_dirs` / `is_file` follow symlinks, so a link inside `adapters/`,
+/// `workflows/` or `integrations/` pointing at a host file outside the repo
+/// would otherwise be read and validated as if it were a repository manifest.
+fn manifest_escapes_root(path: &Path, root: &Path) -> bool {
+    match (fs::canonicalize(root), fs::canonicalize(path)) {
+        (Ok(root_canon), Ok(path_canon)) => !path_canon.starts_with(root_canon),
+        _ => false,
+    }
+}
+
 pub fn validate_integration(path: &Path) -> Vec<String> {
     let mut errs = Vec::new();
     let root = rel_root_for(path);
@@ -314,6 +325,9 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
         .unwrap_or(path)
         .display()
         .to_string();
+    if manifest_escapes_root(path, &root) {
+        return vec![format!("{rel}: 清单文件解析到仓库外")];
+    }
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -489,6 +503,9 @@ fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
         .unwrap_or(path)
         .display()
         .to_string();
+    if manifest_escapes_root(path, root) {
+        return vec![format!("{rel}: 清单文件解析到仓库外")];
+    }
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -583,6 +600,9 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
         .unwrap_or(path)
         .display()
         .to_string();
+    if manifest_escapes_root(path, root) {
+        return vec![format!("{rel}: 清单文件解析到仓库外")];
+    }
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -1032,6 +1052,68 @@ mod root_scope_tests {
             errs.iter()
                 .any(|e| e.contains("related_integrations") && e.contains("解析到仓库外")),
             "symlink escaping repo must be rejected: {errs:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&outside);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn symlinked_manifest_files_outside_repo_are_rejected() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-manifest-symlink-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let outside = root.parent().unwrap().join(format!(
+            "forgepilot-manifest-outside-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&outside);
+        fs::create_dir_all(outside.join("profiles")).unwrap();
+        fs::create_dir_all(outside.join("configuration")).unwrap();
+        fs::create_dir_all(outside.join("networking")).unwrap();
+        let profile_out = outside.join("profiles/leak.yaml");
+        let workflow_out = outside.join("configuration/leak.workflow.yaml");
+        let integration_out = outside.join("networking/integration.yaml");
+        fs::write(
+            &profile_out,
+            "id: leak\nvendor: Acme\nfamily: router\ndisplay_name: Leak\nmatch:\n  - type: http_title_regex\n    pattern: Leak\nconnection_methods: [https]\ncapabilities: [status]\n",
+        )
+        .unwrap();
+        fs::write(
+            &workflow_out,
+            "schema_version: 1\nid: leak-flow\nname: Leak\nstage: configuration\ndescription: Leak\ntrigger: manual\nsteps:\n  - id: s1\n    action: read\n    description: read only\nverification: [ok]\nrollback: [none]\n",
+        )
+        .unwrap();
+        fs::write(
+            &integration_out,
+            "schema_version: 1\nproject: leak\nrepo: owner/leak\nurl: https://github.com/owner/leak\nlayer: networking\nlicense_spdx: MIT\nlanguage: Rust\nstars_snapshot: 1\nlast_pushed: 2026-12-27\nintegration_mode: cli\nlocal_only: true\ncommercial_api_required: false\nmaturity: stable\ncapabilities: [status]\nforges_links: [notes.md]\nnotes: leak\n",
+        )
+        .unwrap();
+
+        let profile_link = root.join("adapters/router/profiles/leak.yaml");
+        let workflow_link = root.join("workflows/configuration/leak.workflow.yaml");
+        let integration_link = root.join("integrations/networking/leak/integration.yaml");
+        fs::create_dir_all(profile_link.parent().unwrap()).unwrap();
+        fs::create_dir_all(workflow_link.parent().unwrap()).unwrap();
+        fs::create_dir_all(integration_link.parent().unwrap()).unwrap();
+        symlink(&profile_out, &profile_link).unwrap();
+        symlink(&workflow_out, &workflow_link).unwrap();
+        symlink(&integration_out, &integration_link).unwrap();
+
+        let errs = validate_in(&root);
+        for kind in ["profile", "workflow", "integration"] {
+            assert!(
+                errs.iter()
+                    .any(|e| e.starts_with(&format!("[{kind}]")) && e.contains("解析到仓库外")),
+                "{kind} symlink to outside file must be rejected: {errs:?}"
+            );
+        }
+        assert!(
+            !errs.iter().any(|e| e.contains("leak-flow") || e.contains("project: leak")),
+            "outside manifest contents must not be parsed: {errs:?}"
         );
         let _ = fs::remove_dir_all(&root);
         let _ = fs::remove_dir_all(&outside);
