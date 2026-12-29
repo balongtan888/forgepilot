@@ -97,7 +97,10 @@ impl Default for DeviceContext {
 
 impl DeviceContext {
     pub fn new(host: &str) -> Self {
-        Self { host: host.to_string(), ..Default::default() }
+        Self {
+            host: host.to_string(),
+            ..Default::default()
+        }
     }
 
     pub fn with_dry_run(mut self, dry_run: bool) -> Self {
@@ -199,7 +202,13 @@ pub struct Plan {
 }
 
 impl Plan {
-    pub fn new(adapter: &str, operation: &str, device: &str, steps: Vec<PlanStep>, dry_run: bool) -> Self {
+    pub fn new(
+        adapter: &str,
+        operation: &str,
+        device: &str,
+        steps: Vec<PlanStep>,
+        dry_run: bool,
+    ) -> Self {
         Self {
             adapter: adapter.to_string(),
             operation: operation.to_string(),

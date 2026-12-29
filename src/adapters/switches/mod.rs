@@ -13,7 +13,10 @@ pub struct GenericSwitchAdapter {
 
 impl GenericSwitchAdapter {
     pub fn new() -> Self {
-        Self { profile: load_profile("generic-switch"), audit: AuditLog::from_env() }
+        Self {
+            profile: load_profile("generic-switch"),
+            audit: AuditLog::from_env(),
+        }
     }
 }
 

@@ -1,7 +1,9 @@
 //! 适配器核心契约测试：注册表、识别、兼容性、plan/apply 授权与确认流程、审计脱敏。
 
 use forgepilot::adapters::generic::GenericDeviceAdapter;
-use forgepilot::adapters::routers::openwrt::{parse_openwrt_release, parse_sysinfo_model, OpenWrtRouterAdapter};
+use forgepilot::adapters::routers::openwrt::{
+    parse_openwrt_release, parse_sysinfo_model, OpenWrtRouterAdapter,
+};
 use forgepilot::adapters::switches::GenericSwitchAdapter;
 use forgepilot::core::registry::AdapterRegistry;
 use forgepilot::core::{
@@ -28,7 +30,10 @@ fn ctx_with(observed: Value, signals: Value, dry_run: bool) -> DeviceContext {
 
 fn temp_audit_path(tag: &str) -> std::path::PathBuf {
     let mut p = std::env::temp_dir();
-    p.push(format!("forgepilot_test_{tag}_{}.jsonl", std::process::id()));
+    p.push(format!(
+        "forgepilot_test_{tag}_{}.jsonl",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&p);
     p
 }
@@ -50,14 +55,21 @@ fn registry_lists_builtin_adapters() {
         "generic-switch",
         "generic-device",
     ] {
-        assert!(names.contains(&expected.to_string()), "缺少内置适配器 {expected}");
+        assert!(
+            names.contains(&expected.to_string()),
+            "缺少内置适配器 {expected}"
+        );
     }
     assert_eq!(names.len(), 7);
     assert!(reg.get("openwrt-router").is_some());
     assert!(reg.get("no-such-adapter").is_none());
     let infos = reg.list();
-    assert!(infos.iter().any(|i| i.name == "openwrt-router" && i.family == "router"));
-    assert!(infos.iter().any(|i| i.name == "huawei-ont" && i.family == "ont"));
+    assert!(infos
+        .iter()
+        .any(|i| i.name == "openwrt-router" && i.family == "router"));
+    assert!(infos
+        .iter()
+        .any(|i| i.name == "huawei-ont" && i.family == "ont"));
 }
 
 #[test]
@@ -82,7 +94,9 @@ fn openwrt_detect_and_identify() {
     assert!(id.evidence.iter().any(|e| e.contains("DISTRIB_ID=OpenWrt")));
     assert_eq!(adapter.family(), "router");
     assert_eq!(adapter.profile_id(), "openwrt-generic");
-    assert!(adapter.capabilities().contains(&"firmware.upgrade".to_string()));
+    assert!(adapter
+        .capabilities()
+        .contains(&"firmware.upgrade".to_string()));
 
     let fw = adapter.firmware_info(&ctx);
     assert_eq!(fw.current_version.as_deref(), Some("23.05.5"));
@@ -90,17 +104,29 @@ fn openwrt_detect_and_identify() {
 
     let empty = DeviceContext::new("192.0.2.10");
     assert!(!adapter.detect(&empty));
-    assert!(matches!(adapter.identify(&empty), Err(AdapterError::ConnectionFailed(_))));
+    assert!(matches!(
+        adapter.identify(&empty),
+        Err(AdapterError::ConnectionFailed(_))
+    ));
 }
 
 #[test]
 fn parse_helpers_work() {
     let map = parse_openwrt_release(OPENWRT_RELEASE);
     assert_eq!(map.get("DISTRIB_ID").map(String::as_str), Some("OpenWrt"));
-    assert_eq!(map.get("DISTRIB_RELEASE").map(String::as_str), Some("24.10.0"));
-    assert_eq!(map.get("DISTRIB_REVISION").map(String::as_str), Some("r12345"));
+    assert_eq!(
+        map.get("DISTRIB_RELEASE").map(String::as_str),
+        Some("24.10.0")
+    );
+    assert_eq!(
+        map.get("DISTRIB_REVISION").map(String::as_str),
+        Some("r12345")
+    );
     let map2 = parse_openwrt_release("DISTRIB_RELEASE=\"24.10.0\"\n# comment\nBAD LINE\n");
-    assert_eq!(map2.get("DISTRIB_RELEASE").map(String::as_str), Some("24.10.0"));
+    assert_eq!(
+        map2.get("DISTRIB_RELEASE").map(String::as_str),
+        Some("24.10.0")
+    );
     assert_eq!(map2.len(), 1);
     assert_eq!(parse_sysinfo_model("\n  Xiaomi 4A \n"), "Xiaomi 4A");
     assert_eq!(parse_sysinfo_model(""), "");
@@ -117,7 +143,10 @@ fn compatibility_check_accepts_openwrt_and_rejects_other_vendor() {
     };
     let res = adapter.compatibility_check(&id, Some("24.10.0"));
     assert!(res.ok, "{:?}", res.reasons);
-    let bad = DeviceIdentity { vendor: "tplink".into(), ..id.clone() };
+    let bad = DeviceIdentity {
+        vendor: "tplink".into(),
+        ..id.clone()
+    };
     let res2 = adapter.compatibility_check(&bad, None);
     assert!(!res2.ok);
     assert!(res2.reasons.iter().any(|r| r.contains("不是 openwrt")));
@@ -136,7 +165,15 @@ fn firmware_upgrade_plan_has_confirmation_step() {
     assert!(plan.requires_confirmation());
 
     let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
-    for want in ["preflight", "backup_config", "verify_image_sha256", "upload_image", "sysupgrade", "wait_reboot", "verify_version"] {
+    for want in [
+        "preflight",
+        "backup_config",
+        "verify_image_sha256",
+        "upload_image",
+        "sysupgrade",
+        "wait_reboot",
+        "verify_version",
+    ] {
         assert!(names.contains(&want), "缺少步骤 {want}: {names:?}");
     }
     let sys = plan.steps.iter().find(|s| s.name == "sysupgrade").unwrap();
@@ -144,7 +181,10 @@ fn firmware_upgrade_plan_has_confirmation_step() {
     assert!(sys.requires_confirmation);
     assert_eq!(plan.confirmation_steps(), vec!["sysupgrade"]);
 
-    assert!(matches!(adapter.plan("bogus.operation", &ctx), Err(AdapterError::UnsupportedCapability(_))));
+    assert!(matches!(
+        adapter.plan("bogus.operation", &ctx),
+        Err(AdapterError::UnsupportedCapability(_))
+    ));
 }
 
 #[test]
@@ -198,12 +238,18 @@ fn real_apply_requires_confirmation_and_runs_transport() {
     // 无确认回调 → fail-closed
     let no_confirm = ConsentGuard::allowed_readonly();
     let err = adapter.apply(&plan, &ctx, &no_confirm).unwrap_err();
-    assert!(matches!(err, AdapterError::ConfirmationDenied(_)), "{err:?}");
+    assert!(
+        matches!(err, AdapterError::ConfirmationDenied(_)),
+        "{err:?}"
+    );
     assert!(calls.lock().unwrap().is_empty());
 
     // 确认被拒绝
     let refuse = ConsentGuard::new(true, "tester", |_| false);
-    assert!(matches!(adapter.apply(&plan, &ctx, &refuse).unwrap_err(), AdapterError::ConfirmationDenied(_)));
+    assert!(matches!(
+        adapter.apply(&plan, &ctx, &refuse).unwrap_err(),
+        AdapterError::ConfirmationDenied(_)
+    ));
     assert!(calls.lock().unwrap().is_empty());
 
     // 确认通过 → 执行
@@ -264,10 +310,16 @@ fn consent_guard_records_history_and_fails_closed() {
     assert_eq!(g.history().len(), 3);
 
     let denied = ConsentGuard::denied();
-    assert!(matches!(denied.authorize("a", "b", None), Err(AdapterError::NotAuthorized(_))));
+    assert!(matches!(
+        denied.authorize("a", "b", None),
+        Err(AdapterError::NotAuthorized(_))
+    ));
     let ro = ConsentGuard::allowed_readonly();
     assert!(ro.authorize("a", "b", None).is_ok());
-    assert!(matches!(ro.request_confirmation("x"), Err(AdapterError::ConfirmationDenied(_))));
+    assert!(matches!(
+        ro.request_confirmation("x"),
+        Err(AdapterError::ConfirmationDenied(_))
+    ));
 }
 
 struct DummyAdapter {
@@ -288,7 +340,11 @@ impl BaseAdapter for DummyAdapter {
         &self.audit
     }
     fn identify(&self, _ctx: &DeviceContext) -> forgepilot::core::Result<DeviceIdentity> {
-        Ok(DeviceIdentity { vendor: "test".into(), model: "X1".into(), ..Default::default() })
+        Ok(DeviceIdentity {
+            vendor: "test".into(),
+            model: "X1".into(),
+            ..Default::default()
+        })
     }
 }
 
@@ -297,7 +353,10 @@ fn custom_adapter_can_register_and_defaults_are_safe() {
     init_audit_off();
     let mut reg = AdapterRegistry::with_builtins();
     let before = reg.names().len();
-    let audit = AuditLog { path: temp_audit_path("dummy"), disabled: true };
+    let audit = AuditLog {
+        path: temp_audit_path("dummy"),
+        disabled: true,
+    };
     reg.register(Box::new(DummyAdapter { audit }));
     assert_eq!(reg.names().len(), before + 1);
     let a = reg.get("dummy-test-adapter").unwrap();
@@ -305,7 +364,10 @@ fn custom_adapter_can_register_and_defaults_are_safe() {
     let id = a.identify(&ctx).unwrap();
     assert_eq!(id.vendor, "test");
     // 默认不提供写计划 / 执行能力
-    assert!(matches!(a.plan("firmware.upgrade", &ctx), Err(AdapterError::UnsupportedCapability(_))));
+    assert!(matches!(
+        a.plan("firmware.upgrade", &ctx),
+        Err(AdapterError::UnsupportedCapability(_))
+    ));
     assert!(a.capabilities().is_empty());
     assert!(a.connection_methods().is_empty());
     assert_eq!(a.operation_flow("anything").len(), 7);
@@ -318,11 +380,15 @@ fn placeholder_adapters_behave_as_documented() {
     init_audit_off();
     let sw = GenericSwitchAdapter::new();
     assert_eq!(sw.name(), "generic-switch");
-    assert!(matches!(sw.identify(&DeviceContext::new("192.0.2.30")), Err(AdapterError::UnsupportedCapability(_))));
+    assert!(matches!(
+        sw.identify(&DeviceContext::new("192.0.2.30")),
+        Err(AdapterError::UnsupportedCapability(_))
+    ));
 
     let dev = GenericDeviceAdapter::new();
     assert_eq!(dev.name(), "generic-device");
-    let ctx = DeviceContext::new("192.0.2.40").with_extra(json!({"observed": {"vendor": "dell", "model": "R740"}}));
+    let ctx = DeviceContext::new("192.0.2.40")
+        .with_extra(json!({"observed": {"vendor": "dell", "model": "R740"}}));
     let id = dev.identify(&ctx).unwrap();
     assert_eq!(id.model, "R740");
     assert!(dev.identify(&DeviceContext::new("192.0.2.40")).is_err());

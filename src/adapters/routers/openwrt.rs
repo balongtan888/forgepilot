@@ -17,7 +17,9 @@ pub fn parse_openwrt_release(text: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for line in text.lines() {
         let line = line.trim();
-        let Some((k, v)) = line.split_once('=') else { continue };
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
         let k = k.trim();
         if k.is_empty() || !k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
             continue;
@@ -171,17 +173,27 @@ impl BaseAdapter for OpenWrtRouterAdapter {
             vendor: obs_str("vendor").unwrap_or_else(|| "openwrt".to_string()),
             model,
             hardware_version: obs_str("hardware_version"),
-            firmware_version: if version.is_empty() { None } else { Some(version) },
+            firmware_version: if version.is_empty() {
+                None
+            } else {
+                Some(version)
+            },
             serial: obs_str("serial"),
             evidence,
         })
     }
 
-    fn compatibility_check(&self, identity: &DeviceIdentity, target_version: Option<&str>) -> CompatibilityResult {
+    fn compatibility_check(
+        &self,
+        identity: &DeviceIdentity,
+        target_version: Option<&str>,
+    ) -> CompatibilityResult {
         let mut res = default_compatibility_check(self.profile(), identity, target_version);
         if identity.vendor != "openwrt" {
-            res.reasons
-                .push(format!("厂商 {:?} 不是 openwrt，拒绝走 OpenWrt 官方镜像流程", identity.vendor));
+            res.reasons.push(format!(
+                "厂商 {:?} 不是 openwrt，拒绝走 OpenWrt 官方镜像流程",
+                identity.vendor
+            ));
             res.ok = false;
         }
         res
@@ -233,7 +245,8 @@ impl BaseAdapter for OpenWrtRouterAdapter {
         };
         let mut notes = vec![
             "写操作必须先通过 ConsentGuard.authorize 与人工确认".to_string(),
-            "目标固件必须来自 downloads.openwrt.org 官方或自建 ImageBuilder（校验 SHA-256）".to_string(),
+            "目标固件必须来自 downloads.openwrt.org 官方或自建 ImageBuilder（校验 SHA-256）"
+                .to_string(),
         ];
         if let Some(v) = fw.current_version.as_deref() {
             notes.push(format!("当前版本: {v}"));
@@ -317,8 +330,17 @@ impl BaseAdapter for OpenWrtRouterAdapter {
         })
     }
 
-    fn rollback(&self, plan: &Plan, ctx: &DeviceContext, guard: &ConsentGuard) -> Result<ActionResult> {
-        guard.authorize(self.name(), &format!("{}.rollback", plan.operation), Some(plan))?;
+    fn rollback(
+        &self,
+        plan: &Plan,
+        ctx: &DeviceContext,
+        guard: &ConsentGuard,
+    ) -> Result<ActionResult> {
+        guard.authorize(
+            self.name(),
+            &format!("{}.rollback", plan.operation),
+            Some(plan),
+        )?;
         guard.request_confirmation(&format!(
             "[openwrt-router] 回滚 {} @ {}：需要人工上传备份或进入 failsafe 模式",
             plan.operation, ctx.host

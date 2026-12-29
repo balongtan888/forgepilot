@@ -50,7 +50,9 @@ impl ConsentGuard {
     }
 
     pub fn authorize(&self, adapter: &str, operation: &str, _plan: Option<&Plan>) -> Result<()> {
-        self.history.borrow_mut().push(format!("authorize:{adapter}:{operation}"));
+        self.history
+            .borrow_mut()
+            .push(format!("authorize:{adapter}:{operation}"));
         if !self.authorized {
             return Err(AdapterError::NotAuthorized(format!(
                 "未授权：adapter={adapter} operation={operation}。请在确认对设备拥有合法授权后，以 authorized=true 构造 ConsentGuard。"
@@ -69,7 +71,9 @@ impl ConsentGuard {
                 if f(prompt) {
                     Ok(true)
                 } else {
-                    Err(AdapterError::ConfirmationDenied(format!("人工确认被拒绝：{prompt}")))
+                    Err(AdapterError::ConfirmationDenied(format!(
+                        "人工确认被拒绝：{prompt}"
+                    )))
                 }
             }
         }

@@ -18,21 +18,36 @@ fn cli_doctor_reports_ready() {
 
 #[test]
 fn cli_list_integrations_adapters_workflows() {
-    let out = Command::new(bin()).args(["list", "--type", "integrations"]).output().unwrap();
+    let out = Command::new(bin())
+        .args(["list", "--type", "integrations"])
+        .output()
+        .unwrap();
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.contains("integrations（32 份）"), "{s}");
-    assert!(s.contains("openhands") && s.contains("cua") && s.contains("rmcp"), "{s}");
+    assert!(
+        s.contains("openhands") && s.contains("cua") && s.contains("rmcp"),
+        "{s}"
+    );
     assert!(!s.contains("python-lib"), "{s}");
     assert!(!s.contains("mcp-python-sdk"), "{s}");
 
-    let out = Command::new(bin()).args(["list", "--type", "adapters"]).output().unwrap();
+    let out = Command::new(bin())
+        .args(["list", "--type", "adapters"])
+        .output()
+        .unwrap();
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
-    assert!(s.contains("openwrt-router") && s.contains("huawei-ont"), "{s}");
+    assert!(
+        s.contains("openwrt-router") && s.contains("huawei-ont"),
+        "{s}"
+    );
     assert!(s.contains("adapters（7 个）"), "{s}");
 
-    let out = Command::new(bin()).args(["list", "--type", "workflows"]).output().unwrap();
+    let out = Command::new(bin())
+        .args(["list", "--type", "workflows"])
+        .output()
+        .unwrap();
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
     assert!(s.contains("workflows（6 条）"), "{s}");
@@ -41,9 +56,15 @@ fn cli_list_integrations_adapters_workflows() {
     let out = Command::new(bin()).arg("list").output().unwrap();
     assert!(out.status.success());
     let s = String::from_utf8_lossy(&out.stdout);
-    assert!(s.contains("integrations（") && s.contains("adapters（") && s.contains("workflows（"), "{s}");
+    assert!(
+        s.contains("integrations（") && s.contains("adapters（") && s.contains("workflows（"),
+        "{s}"
+    );
 
-    let out = Command::new(bin()).args(["list", "--type", "bogus"]).output().unwrap();
+    let out = Command::new(bin())
+        .args(["list", "--type", "bogus"])
+        .output()
+        .unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
 
@@ -121,7 +142,10 @@ fn cli_simulate_workflow_prints_plan_without_side_effects() {
     let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(v["simulated"], true);
     assert_eq!(v["workflow"]["id"], "device-config-standard");
-    assert!(v["steps"].as_array().map(|a| !a.is_empty()).unwrap_or(false));
+    assert!(v["steps"]
+        .as_array()
+        .map(|a| !a.is_empty())
+        .unwrap_or(false));
 }
 
 #[test]

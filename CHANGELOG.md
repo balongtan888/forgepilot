@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0] - 2026-12-29
+
+### Changed
+- `redact` 改为克隆后原地脱敏，避免重建整棵 Map 树；`is_sensitive_key` 只用 ASCII 小写判断。
+- 画像正则缓存改为 `RwLock` 读多写少，缓存键改用原始 pattern，命中路径不再分配 `(?i)` 前缀字符串。
+- `glob_match` 增加 `*` 与无通配符快路径；兼容性检查不再克隆 models 向量。
+
+### Fixed
+- `AuditLog::tail` 在分块边界处丢弃半行，避免大日志尾部读取时损坏最旧一条记录。
+
 ## [0.3.0] - 2026-12-28
 
 ### Fixed

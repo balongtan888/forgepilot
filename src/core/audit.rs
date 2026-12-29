@@ -9,26 +9,34 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const SENSITIVE_KEYS: &[&str] = &["password", "passwd", "secret", "token", "key"];
 
 pub fn is_sensitive_key(key: &str) -> bool {
-    let lower = key.to_lowercase();
+    let lower = key.to_ascii_lowercase();
     SENSITIVE_KEYS.iter().any(|s| lower.contains(s))
 }
 
 /// 把敏感字段替换成 ***（递归处理 object / array）。
 pub fn redact(v: &Value) -> Value {
+    let mut out = v.clone();
+    redact_in_place(&mut out);
+    out
+}
+
+fn redact_in_place(v: &mut Value) {
     match v {
         Value::Object(map) => {
-            let mut out = Map::new();
-            for (k, val) in map {
+            for (k, val) in map.iter_mut() {
                 if is_sensitive_key(k) {
-                    out.insert(k.clone(), Value::String("***".to_string()));
+                    *val = Value::String("***".to_string());
                 } else {
-                    out.insert(k.clone(), redact(val));
+                    redact_in_place(val);
                 }
             }
-            Value::Object(out)
         }
-        Value::Array(arr) => Value::Array(arr.iter().map(redact).collect()),
-        other => other.clone(),
+        Value::Array(arr) => {
+            for val in arr {
+                redact_in_place(val);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -42,9 +50,15 @@ impl AuditLog {
     pub fn from_env() -> Self {
         if let Ok(p) = std::env::var("FORGEPILOT_AUDIT_LOG") {
             if p.eq_ignore_ascii_case("off") {
-                return Self { path: PathBuf::from(p), disabled: true };
+                return Self {
+                    path: PathBuf::from(p),
+                    disabled: true,
+                };
             }
-            return Self { path: PathBuf::from(p), disabled: false };
+            return Self {
+                path: PathBuf::from(p),
+                disabled: false,
+            };
         }
         Self {
             path: crate::repo_root().join("var/audit/audit.jsonl"),
@@ -53,7 +67,10 @@ impl AuditLog {
     }
 
     pub fn with_path(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into(), disabled: false }
+        Self {
+            path: path.into(),
+            disabled: false,
+        }
     }
 
     /// 追加一条记录，返回写入的 JSON 值。
@@ -76,7 +93,11 @@ impl AuditLog {
             if let Some(parent) = self.path.parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            if let Ok(mut fh) = OpenOptions::new().create(true).append(true).open(&self.path) {
+            if let Ok(mut fh) = OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&self.path)
+            {
                 let _ = writeln!(fh, "{}", rec);
             }
         }
@@ -117,6 +138,14 @@ impl AuditLog {
             };
             if effective >= n {
                 break;
+            }
+        }
+        // If the chunked read stopped before byte 0, the buffer may start in
+        // the middle of an older line (and even mid UTF-8 character). Drop
+        // that partial line so the oldest requested record is not corrupted.
+        if pos > 0 {
+            if let Some(nl) = buf.iter().position(|&b| b == b'\n') {
+                buf.drain(..=nl);
             }
         }
         let text = String::from_utf8_lossy(&buf);
@@ -177,8 +206,22 @@ mod tail_tests {
     use super::*;
 
     #[test]
+    fn redact_nested_and_ascii_case_keys() {
+        let v = serde_json::json!({
+            "password": "p",
+            "nested": {"API_TOKEN": "t", "ok": [{"Secret": "s", "n": 1}]}
+        });
+        let r = redact(&v);
+        assert_eq!(r["password"], "***");
+        assert_eq!(r["nested"]["API_TOKEN"], "***");
+        assert_eq!(r["nested"]["ok"][0]["Secret"], "***");
+        assert_eq!(r["nested"]["ok"][0]["n"], 1);
+    }
+
+    #[test]
     fn tail_reads_last_records_from_large_file() {
-        let path = std::env::temp_dir().join(format!("forgepilot-audit-{}.jsonl", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("forgepilot-audit-{}.jsonl", std::process::id()));
         let _ = fs::remove_file(&path);
         let log = AuditLog::with_path(&path);
         for i in 0..2000 {

@@ -15,29 +15,36 @@ use crate::core::profile::Profile;
 use regex::Regex;
 use serde_json::Value;
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{OnceLock, RwLock};
 
-static REGEX_CACHE: OnceLock<Mutex<HashMap<String, Regex>>> = OnceLock::new();
+static REGEX_CACHE: OnceLock<RwLock<HashMap<String, Regex>>> = OnceLock::new();
 
+/// Compiles `(?i)<pattern>` once and reuses it across calls. The cache key is
+/// the raw pattern so hot paths do not allocate a prefixed copy on every hit.
 fn cached_regex(pattern: &str) -> Option<Regex> {
-    let cache = REGEX_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut guard = cache.lock().ok()?;
-    if let Some(re) = guard.get(pattern) {
-        return Some(re.clone());
-    }
-    match Regex::new(pattern) {
-        Ok(re) => {
-            if guard.len() < 4096 {
-                guard.insert(pattern.to_string(), re.clone());
-            }
-            Some(re)
+    let cache = REGEX_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
+    if let Ok(guard) = cache.read() {
+        if let Some(re) = guard.get(pattern) {
+            return Some(re.clone());
         }
-        Err(_) => None,
     }
+    let re = Regex::new(&format!("(?i){pattern}")).ok()?;
+    if let Ok(mut guard) = cache.write() {
+        if guard.len() < 4096 {
+            guard.insert(pattern.to_string(), re.clone());
+        }
+    }
+    Some(re)
 }
 
 /// 极简 glob 匹配：支持 `*` 与 `?`。
 pub fn glob_match(pattern: &str, text: &str) -> bool {
+    if pattern == "*" {
+        return true;
+    }
+    if !pattern.contains(['*', '?']) {
+        return pattern == text;
+    }
     let p: Vec<char> = pattern.chars().collect();
     let t: Vec<char> = text.chars().collect();
     let (mut pi, mut ti) = (0usize, 0usize);
@@ -80,8 +87,7 @@ pub fn match_evidence(profile: &Profile, signals: &Value) -> Vec<String> {
         if text.is_empty() || rule.pattern.is_empty() {
             continue;
         }
-        let pat = format!("(?i){}", rule.pattern);
-        if let Some(re) = cached_regex(&pat) {
+        if let Some(re) = cached_regex(&rule.pattern) {
             if re.is_match(text) {
                 hits.push(format!("{key}~/{}/", rule.pattern));
             }
@@ -99,14 +105,21 @@ pub fn default_compatibility_check(
     let mut reasons = Vec::new();
     let mut warnings = Vec::new();
 
-    let models: Vec<String> = profile
-        .map(|p| p.models.clone())
-        .unwrap_or_default();
-    let models = if models.is_empty() { vec!["*".to_string()] } else { models };
-    if !models.iter().any(|m| glob_match(m, &identity.model)) {
+    let models: &[String] = profile.map(|p| p.models.as_slice()).unwrap_or(&[]);
+    let model_allowed = if models.is_empty() {
+        true
+    } else {
+        models.iter().any(|m| glob_match(m, &identity.model))
+    };
+    if !model_allowed {
+        let allowed: Vec<&str> = if models.is_empty() {
+            vec!["*"]
+        } else {
+            models.iter().map(String::as_str).collect()
+        };
         reasons.push(format!(
             "型号 {:?} 不在画像允许列表: {:?}",
-            identity.model, models
+            identity.model, allowed
         ));
     }
 
@@ -134,7 +147,11 @@ pub fn default_compatibility_check(
         }
     }
 
-    CompatibilityResult { ok: reasons.is_empty(), reasons, warnings }
+    CompatibilityResult {
+        ok: reasons.is_empty(),
+        reasons,
+        warnings,
+    }
 }
 
 pub trait BaseAdapter {
@@ -210,7 +227,11 @@ pub trait BaseAdapter {
     }
 
     /// 7. 兼容性检查：型号/版本是否在画像允许范围内。
-    fn compatibility_check(&self, identity: &DeviceIdentity, target_version: Option<&str>) -> CompatibilityResult {
+    fn compatibility_check(
+        &self,
+        identity: &DeviceIdentity,
+        target_version: Option<&str>,
+    ) -> CompatibilityResult {
         default_compatibility_check(self.profile(), identity, target_version)
     }
 
@@ -224,7 +245,12 @@ pub trait BaseAdapter {
     }
 
     /// 执行计划：强制授权 → dry-run 短路 → 风险确认 → 子类 execute()。
-    fn apply(&self, plan: &Plan, ctx: &DeviceContext, guard: &ConsentGuard) -> Result<ActionResult> {
+    fn apply(
+        &self,
+        plan: &Plan,
+        ctx: &DeviceContext,
+        guard: &ConsentGuard,
+    ) -> Result<ActionResult> {
         guard.authorize(self.name(), &plan.operation, Some(plan))?;
 
         if plan.dry_run || ctx.dry_run {
@@ -296,8 +322,17 @@ pub trait BaseAdapter {
     }
 
     /// 回滚（若画像声明支持）。
-    fn rollback(&self, plan: &Plan, _ctx: &DeviceContext, guard: &ConsentGuard) -> Result<ActionResult> {
-        guard.authorize(self.name(), &format!("{}.rollback", plan.operation), Some(plan))?;
+    fn rollback(
+        &self,
+        plan: &Plan,
+        _ctx: &DeviceContext,
+        guard: &ConsentGuard,
+    ) -> Result<ActionResult> {
+        guard.authorize(
+            self.name(),
+            &format!("{}.rollback", plan.operation),
+            Some(plan),
+        )?;
         let supported = self
             .profile()
             .map(|p| p.rollback_supported)
@@ -321,7 +356,11 @@ pub trait BaseAdapter {
         let mut checks = std::collections::BTreeMap::new();
         checks.insert("identified".to_string(), !identity.model.is_empty());
         let ok = checks.values().all(|v| *v);
-        Ok(HealthStatus { ok, checks, detail: String::new() })
+        Ok(HealthStatus {
+            ok,
+            checks,
+            detail: String::new(),
+        })
     }
 }
 
@@ -335,7 +374,10 @@ mod tests {
         assert!(glob_match("HG8*", "HG8145V5"));
         assert!(glob_match("HG8*", "HG8"));
         assert!(!glob_match("HG8*", "HN8145X6"));
-        assert!(glob_match("Xiaomi Mi Router 4A*", "Xiaomi Mi Router 4A Gigabit Edition"));
+        assert!(glob_match(
+            "Xiaomi Mi Router 4A*",
+            "Xiaomi Mi Router 4A Gigabit Edition"
+        ));
         assert!(glob_match("r?0", "r20"));
         assert!(!glob_match("r?0", "r200"));
         assert!(!glob_match("abc", "abd"));

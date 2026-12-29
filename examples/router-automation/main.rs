@@ -43,7 +43,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 3. compatibility_check
     let compat = adapter.compatibility_check(&id, Some("24.10.0"));
-    println!("[3] compatibility_check    : ok={} reasons={:?} warnings={:?}", compat.ok, compat.reasons, compat.warnings);
+    println!(
+        "[3] compatibility_check    : ok={} reasons={:?} warnings={:?}",
+        compat.ok, compat.reasons, compat.warnings
+    );
 
     // 4. plan("firmware.upgrade")
     let plan = adapter.plan("firmware.upgrade", &ctx_dry)?;
@@ -66,12 +69,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // 5. apply：未授权 → NotAuthorized
     let denied = adapter.apply(&plan, &ctx_dry, &ConsentGuard::denied());
-    println!("[5] apply 未授权             : {:?}", denied.err().map(|e| e.to_string()));
+    println!(
+        "[5] apply 未授权             : {:?}",
+        denied.err().map(|e| e.to_string())
+    );
 
     // 5b. apply dry-run：已授权，只返回计划，不请求确认
     let guard = ConsentGuard::new(true, "demo-operator", |_| true);
     let dry = adapter.apply(&plan, &ctx_dry, &guard)?;
-    println!("[5] apply dry-run           : ok={} detail={}", dry.ok, dry.detail);
+    println!(
+        "[5] apply dry-run           : ok={} detail={}",
+        dry.ok, dry.detail
+    );
 
     // 6. 真实执行：mock SSH transport（不会触达真实设备）
     let commands: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
@@ -88,7 +97,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Ok("ok".to_string())
         }
     });
-    let ctx_real = DeviceContext { dry_run: false, ..ctx_dry.clone() };
+    let ctx_real = DeviceContext {
+        dry_run: false,
+        ..ctx_dry.clone()
+    };
     let real_plan = adapter_exec.plan("firmware.upgrade", &ctx_real)?;
     let prompts: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
     let pp = prompts.clone();
@@ -97,17 +109,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         true
     });
     let res = adapter_exec.apply(&real_plan, &ctx_real, &real_guard)?;
-    println!("[6] apply 真实执行(mock)     : ok={} detail={}", res.ok, res.detail);
-    println!("    transport 执行命令       : {:?}", commands.lock().unwrap());
-    println!("    人工确认提示             : {:?}", prompts.lock().unwrap());
+    println!(
+        "[6] apply 真实执行(mock)     : ok={} detail={}",
+        res.ok, res.detail
+    );
+    println!(
+        "    transport 执行命令       : {:?}",
+        commands.lock().unwrap()
+    );
+    println!(
+        "    人工确认提示             : {:?}",
+        prompts.lock().unwrap()
+    );
 
     // 7. verify
     let v = adapter_exec.verify(&real_plan, &ctx_real)?;
-    println!("[7] verify                 : ok={} detail={}", v.ok, v.detail);
+    println!(
+        "[7] verify                 : ok={} detail={}",
+        v.ok, v.detail
+    );
 
     // 8. health
     let h = adapter.health(&ctx_dry)?;
-    println!("[8] health                 : ok={} checks={:?}", h.ok, h.checks);
+    println!(
+        "[8] health                 : ok={} checks={:?}",
+        h.ok, h.checks
+    );
 
     println!("== demo OK ==");
     Ok(())

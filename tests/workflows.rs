@@ -18,7 +18,12 @@ fn there_are_six_workflows() {
 fn all_workflows_pass_validation() {
     for p in validate::workflow_paths(&repo_root()) {
         let errs = validate::validate_workflow(&p);
-        assert!(errs.is_empty(), "{} 校验失败:\n{}", p.display(), errs.join("\n"));
+        assert!(
+            errs.is_empty(),
+            "{} 校验失败:\n{}",
+            p.display(),
+            errs.join("\n")
+        );
     }
 }
 
@@ -41,7 +46,11 @@ fn risky_steps_must_require_confirmation() {
                 );
             }
         }
-        assert!(found_risky, "{}: 至少应有一个 L3/L4 风险步骤并带确认", p.display());
+        assert!(
+            found_risky,
+            "{}: 至少应有一个 L3/L4 风险步骤并带确认",
+            p.display()
+        );
     }
 }
 
@@ -51,7 +60,14 @@ fn all_six_stages_are_covered() {
     for p in validate::workflow_paths(&repo_root()) {
         let v = load(&p);
         let stage = v["stage"].as_str().unwrap().to_string();
-        let dir = p.parent().unwrap().file_name().unwrap().to_str().unwrap().to_string();
+        let dir = p
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_string();
         assert_eq!(stage, dir, "{}: stage 必须等于目录名", p.display());
         stages.insert(stage);
     }
@@ -66,14 +82,30 @@ fn workflows_have_verification_rollback_and_existing_related_integrations() {
     let root = repo_root();
     for p in validate::workflow_paths(&root) {
         let v = load(&p);
-        assert!(!v["verification"].as_array().unwrap().is_empty(), "{}", p.display());
-        assert!(!v["rollback"].as_array().unwrap().is_empty(), "{}", p.display());
+        assert!(
+            !v["verification"].as_array().unwrap().is_empty(),
+            "{}",
+            p.display()
+        );
+        assert!(
+            !v["rollback"].as_array().unwrap().is_empty(),
+            "{}",
+            p.display()
+        );
         let related = v["related_integrations"].as_array().unwrap();
-        assert!(!related.is_empty(), "{}: related_integrations 不能为空", p.display());
+        assert!(
+            !related.is_empty(),
+            "{}: related_integrations 不能为空",
+            p.display()
+        );
         for r in related {
             let rel = r.as_str().unwrap();
             let target = root.join("integrations").join(rel).join("integration.yaml");
-            assert!(target.is_file(), "{}: related_integrations 引用不存在 {rel}", p.display());
+            assert!(
+                target.is_file(),
+                "{}: related_integrations 引用不存在 {rel}",
+                p.display()
+            );
         }
     }
 }
@@ -85,7 +117,11 @@ fn workflow_step_ids_are_unique() {
         let mut seen = HashSet::new();
         for s in v["steps"].as_array().unwrap() {
             let id = s["id"].as_str().unwrap().to_string();
-            assert!(seen.insert(id.clone()), "{}: 步骤 id 重复 {id}", p.display());
+            assert!(
+                seen.insert(id.clone()),
+                "{}: 步骤 id 重复 {id}",
+                p.display()
+            );
         }
     }
 }

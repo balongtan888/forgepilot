@@ -28,24 +28,40 @@ fn huawei_ont_detected_from_web_signals() {
     assert!(!id.evidence.is_empty());
     assert_eq!(adapter.family(), "ont");
     assert_eq!(adapter.profile_id(), "huawei-ont");
-    assert!(adapter.capabilities().iter().any(|c| c == "firmware.upgrade"));
+    assert!(adapter
+        .capabilities()
+        .iter()
+        .any(|c| c == "firmware.upgrade"));
     assert!(adapter.connection_methods().contains(&"http".to_string()));
 
     // 信号不匹配 → detect 为 false
-    let other = DeviceContext::new("192.168.1.1").with_extra(json!({"signals": {"http_title": "TP-LINK 路由器"}}));
+    let other = DeviceContext::new("192.168.1.1")
+        .with_extra(json!({"signals": {"http_title": "TP-LINK 路由器"}}));
     assert!(!adapter.detect(&other));
 }
 
 #[test]
 fn status_read_plan_is_readonly() {
     init_audit_off();
-    for adapter in [OntAdapter::huawei(), OntAdapter::zte(), OntAdapter::fiberhome(), OntAdapter::generic_web()] {
+    for adapter in [
+        OntAdapter::huawei(),
+        OntAdapter::zte(),
+        OntAdapter::fiberhome(),
+        OntAdapter::generic_web(),
+    ] {
         let ctx = DeviceContext::new("192.168.1.1");
         let plan = adapter.plan("status.read", &ctx).unwrap();
-        assert!(!plan.requires_confirmation(), "{} 的只读计划不应要求确认", adapter.name());
+        assert!(
+            !plan.requires_confirmation(),
+            "{} 的只读计划不应要求确认",
+            adapter.name()
+        );
         for s in &plan.steps {
             assert!(
-                matches!(s.risk, RiskLevel::L0Read | RiskLevel::L1Navigate | RiskLevel::L2Input),
+                matches!(
+                    s.risk,
+                    RiskLevel::L0Read | RiskLevel::L1Navigate | RiskLevel::L2Input
+                ),
                 "{}: {} 风险过高: {}",
                 adapter.name(),
                 s.name,
@@ -63,7 +79,10 @@ fn ont_firmware_upgrade_requires_confirmation() {
     let ctx = DeviceContext::new("192.168.1.1");
     let plan = adapter.plan("firmware.upgrade", &ctx).unwrap();
     assert!(plan.requires_confirmation());
-    assert!(plan.steps.iter().any(|s| s.risk == RiskLevel::L3Commit && s.requires_confirmation));
+    assert!(plan
+        .steps
+        .iter()
+        .any(|s| s.risk == RiskLevel::L3Commit && s.requires_confirmation));
     let names: Vec<&str> = plan.steps.iter().map(|s| s.name.as_str()).collect();
     assert!(names.contains(&"verify_firmware_source"));
     assert!(names.contains(&"upload_firmware"));
@@ -77,7 +96,9 @@ fn ont_firmware_upgrade_requires_confirmation() {
 
     // 未授权 → NotAuthorized
     assert!(matches!(
-        adapter.apply(&plan, &ctx, &ConsentGuard::denied()).unwrap_err(),
+        adapter
+            .apply(&plan, &ctx, &ConsentGuard::denied())
+            .unwrap_err(),
         AdapterError::NotAuthorized(_)
     ));
 
@@ -87,7 +108,10 @@ fn ont_firmware_upgrade_requires_confirmation() {
     assert!(!real_plan.dry_run);
     let ok_guard = ConsentGuard::new(true, "tester", |_| true);
     let err = adapter.apply(&real_plan, &real_ctx, &ok_guard).unwrap_err();
-    assert!(matches!(err, AdapterError::UnsupportedCapability(_)), "{err:?}");
+    assert!(
+        matches!(err, AdapterError::UnsupportedCapability(_)),
+        "{err:?}"
+    );
 }
 
 #[test]
@@ -96,7 +120,10 @@ fn generic_ont_cannot_upgrade_firmware() {
     let adapter = OntAdapter::generic_web();
     let ctx = DeviceContext::new("192.168.1.1");
     let err = adapter.plan("firmware.upgrade", &ctx).unwrap_err();
-    assert!(matches!(err, AdapterError::UnsupportedCapability(_)), "{err:?}");
+    assert!(
+        matches!(err, AdapterError::UnsupportedCapability(_)),
+        "{err:?}"
+    );
     assert!(adapter.plan("status.read", &ctx).is_ok());
 
     let ctx2 = DeviceContext::new("192.168.1.1").with_extra(json!({"observed": {"model": "XXX"}}));
@@ -109,9 +136,13 @@ fn generic_ont_cannot_upgrade_firmware() {
 fn ont_identify_requires_observation() {
     init_audit_off();
     let adapter = OntAdapter::huawei();
-    let err = adapter.identify(&DeviceContext::new("192.168.1.1")).unwrap_err();
+    let err = adapter
+        .identify(&DeviceContext::new("192.168.1.1"))
+        .unwrap_err();
     assert!(matches!(err, AdapterError::ConnectionFailed(_)), "{err:?}");
-    assert!(adapter.plan("config.write", &DeviceContext::new("192.168.1.1")).is_err());
+    assert!(adapter
+        .plan("config.write", &DeviceContext::new("192.168.1.1"))
+        .is_err());
 }
 
 #[test]
@@ -148,7 +179,11 @@ fn tr069_client_is_readonly_and_parses_devices() {
     {
         let c = calls.lock().unwrap();
         assert_eq!(c.len(), 1);
-        assert!(c[0].starts_with("GET http://acs.local:7557/devices/?"), "{}", c[0]);
+        assert!(
+            c[0].starts_with("GET http://acs.local:7557/devices/?"),
+            "{}",
+            c[0]
+        );
         assert!(c[0].contains("limit=50"));
     }
 
@@ -157,19 +192,27 @@ fn tr069_client_is_readonly_and_parses_devices() {
         let err = client.request(m, "tasks/", &[]).unwrap_err();
         assert!(matches!(err, AdapterError::Other(_)), "{m}: {err:?}");
     }
-    assert_eq!(calls.lock().unwrap().len(), 1, "被拒绝的写请求不应发到传输层");
+    assert_eq!(
+        calls.lock().unwrap().len(),
+        1,
+        "被拒绝的写请求不应发到传输层"
+    );
 
     let single = client.get_device("001122-ABC").unwrap();
     assert!(single.is_some());
     let last = calls.lock().unwrap().last().cloned().unwrap();
     assert!(last.contains("query="));
-    assert!(last.contains("%24eq"), "query 里的 $eq 应被 URL 编码: {last}");
+    assert!(
+        last.contains("%24eq"),
+        "query 里的 $eq 应被 URL 编码: {last}"
+    );
     assert!(last.contains("limit=1"));
 }
 
 #[test]
 fn tr069_client_reports_http_errors() {
-    let client = GenieAcsClient::with_transport("http://acs.local:7557", |_, _| (500, b"boom".to_vec()));
+    let client =
+        GenieAcsClient::with_transport("http://acs.local:7557", |_, _| (500, b"boom".to_vec()));
     let err = client.list_devices(10).unwrap_err();
     assert!(matches!(err, AdapterError::ConnectionFailed(_)), "{err:?}");
 }
@@ -181,6 +224,9 @@ fn walk_value_handles_wrapped_and_raw() {
         walk_value(&doc, &["Device", "DeviceInfo", "ModelName"]).unwrap(),
         &Value::String("HG8145V5".into())
     );
-    assert_eq!(walk_value(&doc, &["Device", "DeviceInfo", "X"]).unwrap(), "raw");
+    assert_eq!(
+        walk_value(&doc, &["Device", "DeviceInfo", "X"]).unwrap(),
+        "raw"
+    );
     assert!(walk_value(&doc, &["Device", "Nope"]).is_none());
 }

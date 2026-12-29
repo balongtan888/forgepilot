@@ -57,7 +57,14 @@ fn cmd_doctor() -> ExitCode {
     println!("[OK] 仓库根目录: {}", root.display());
 
     let mut all_ok = true;
-    for dir in ["docs", "integrations", "adapters", "workflows", "configs", "examples"] {
+    for dir in [
+        "docs",
+        "integrations",
+        "adapters",
+        "workflows",
+        "configs",
+        "examples",
+    ] {
         if root.join(dir).is_dir() {
             println!("[OK] 目录 {dir}/ 存在");
         } else {
@@ -150,8 +157,18 @@ fn print_workflows() {
     for p in paths {
         let Some(v) = read_json(&p) else { continue };
         let g = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-        let steps = v.get("steps").and_then(Value::as_array).map(|a| a.len()).unwrap_or(0);
-        println!("  [{}] {} — {}（{} steps）", g("stage"), g("id"), g("name"), steps);
+        let steps = v
+            .get("steps")
+            .and_then(Value::as_array)
+            .map(|a| a.len())
+            .unwrap_or(0);
+        println!(
+            "  [{}] {} — {}（{} steps）",
+            g("stage"),
+            g("id"),
+            g("name"),
+            steps
+        );
     }
 }
 
@@ -184,14 +201,12 @@ fn cmd_simulate(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let root = forgepilot::repo_root();
-    let path = validate::workflow_paths(&root)
-        .into_iter()
-        .find(|p| {
-            read_json(p)
-                .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
-                .as_deref()
-                == Some(wanted)
-        });
+    let path = validate::workflow_paths(&root).into_iter().find(|p| {
+        read_json(p)
+            .and_then(|v| v.get("id").and_then(Value::as_str).map(str::to_string))
+            .as_deref()
+            == Some(wanted)
+    });
     let Some(path) = path else {
         eprintln!("未找到工作流: {wanted}（可用 `forgepilot list --type workflows` 查看）");
         return ExitCode::from(1);
@@ -208,11 +223,19 @@ fn cmd_simulate(args: &[String]) -> ExitCode {
         return ExitCode::from(1);
     };
     let g = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
-    let steps = v.get("steps").and_then(Value::as_array).cloned().unwrap_or_default();
+    let steps = v
+        .get("steps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let str_list = |k: &str| -> Vec<String> {
         v.get(k)
             .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect()
+            })
             .unwrap_or_default()
     };
     let json_flag = args.iter().any(|a| a == "--json");
@@ -263,7 +286,10 @@ fn cmd_simulate(args: &[String]) -> ExitCode {
         let sid = s.get("id").and_then(Value::as_str).unwrap_or("?");
         let risk = s.get("risk").and_then(Value::as_str).unwrap_or("?");
         let desc = s.get("description").and_then(Value::as_str).unwrap_or("");
-        let confirm = s.get("requires_confirmation").and_then(Value::as_bool).unwrap_or(false);
+        let confirm = s
+            .get("requires_confirmation")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         if confirm {
             gates += 1;
         }
@@ -296,7 +322,9 @@ fn cmd_simulate(args: &[String]) -> ExitCode {
 }
 
 fn cmd_audit_tail(args: &[String]) -> ExitCode {
-    let n: usize = option_value(args, "-n").and_then(|s| s.parse().ok()).unwrap_or(10);
+    let n: usize = option_value(args, "-n")
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(10);
     let log = AuditLog::from_env();
     let items = log.tail(n);
     if items.is_empty() {

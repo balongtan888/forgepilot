@@ -28,7 +28,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     println!("    evidence                : {:?}", id.evidence);
     let c = huawei.compatibility_check(&id, None);
-    println!("    compatibility_check     : ok={} reasons={:?} warnings={:?}", c.ok, c.reasons, c.warnings);
+    println!(
+        "    compatibility_check     : ok={} reasons={:?} warnings={:?}",
+        c.ok, c.reasons, c.warnings
+    );
     println!("    capabilities            : {:?}", huawei.capabilities());
 
     // 2. status.read 计划（只读）
@@ -39,7 +42,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         plan.requires_confirmation()
     );
     for (i, s) in plan.steps.iter().enumerate() {
-        println!("    {}. {:<24} risk={:<13} {}", i + 1, s.name, s.risk, s.description);
+        println!(
+            "    {}. {:<24} risk={:<13} {}",
+            i + 1,
+            s.name,
+            s.risk,
+            s.description
+        );
     }
 
     // 3. firmware.upgrade 计划（L3 需人工确认）
@@ -51,12 +60,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     for s in &up.steps {
         if s.requires_confirmation {
-            println!("    需确认步骤: {} risk={} — {}", s.name, s.risk, s.description);
+            println!(
+                "    需确认步骤: {} risk={} — {}",
+                s.name, s.risk, s.description
+            );
         }
     }
     let guard = ConsentGuard::new(true, "demo-operator", |_| true);
     let dry = huawei.apply(&up, &ctx, &guard)?;
-    println!("    apply(dry-run)          : ok={} detail={}", dry.ok, dry.detail);
+    println!(
+        "    apply(dry-run)          : ok={} detail={}",
+        dry.ok, dry.detail
+    );
 
     // 4. 通用光猫画像降级：不支持 firmware.upgrade
     let generic = OntAdapter::generic_web();
@@ -84,9 +99,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         (200, body.clone().into_bytes())
     });
     let devices = acs.list_devices(50)?;
-    println!("[5] GenieACS list_devices   : {} 台（只读 GET）", devices.len());
+    println!(
+        "[5] GenieACS list_devices   : {} 台（只读 GET）",
+        devices.len()
+    );
     for d in &devices {
-        println!("    summarize               : {}", GenieAcsClient::summarize(d));
+        println!(
+            "    summarize               : {}",
+            GenieAcsClient::summarize(d)
+        );
     }
     println!("    request trace           : {:?}", calls.lock().unwrap());
     match acs.request("POST", "tasks/", &[]) {

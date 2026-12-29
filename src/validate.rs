@@ -9,7 +9,15 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const INTEGRATION_LAYERS: &[&str] = &["ai-agent", "computer-use", "browser", "firmware", "networking", "development", "mcp"];
+pub const INTEGRATION_LAYERS: &[&str] = &[
+    "ai-agent",
+    "computer-use",
+    "browser",
+    "firmware",
+    "networking",
+    "development",
+    "mcp",
+];
 pub const INTEGRATION_MODES: &[&str] = &["mcp", "cli", "subprocess", "http-api", "deploy"];
 pub const MATURITY: &[&str] = &["stable", "beta", "experimental", "deprecated"];
 pub const PROFILE_FAMILIES: &[&str] = &["ont", "router", "switch", "generic"];
@@ -21,33 +29,110 @@ pub const MATCH_TYPES: &[&str] = &[
     "mac_oui_regex",
     "html_text_regex",
 ];
-pub const CONNECTION_METHODS: &[&str] = &["ssh", "telnet", "serial", "http", "https", "tr069", "tftp", "snmp", "usb"];
-pub const WORKFLOW_STAGES: &[&str] = &["computer-use", "development", "firmware", "flashing", "configuration", "maintenance"];
-pub const FORBIDDEN_CAPABILITY_TERMS: &[&str] = &["bypass", "exploit", "privilege-escalation", "crack"];
+pub const CONNECTION_METHODS: &[&str] = &[
+    "ssh", "telnet", "serial", "http", "https", "tr069", "tftp", "snmp", "usb",
+];
+pub const WORKFLOW_STAGES: &[&str] = &[
+    "computer-use",
+    "development",
+    "firmware",
+    "flashing",
+    "configuration",
+    "maintenance",
+];
+pub const FORBIDDEN_CAPABILITY_TERMS: &[&str] =
+    &["bypass", "exploit", "privilege-escalation", "crack"];
 
 const INTEGRATION_REQUIRED: &[&str] = &[
-    "schema_version", "project", "repo", "url", "layer", "license_spdx", "language",
-    "stars_snapshot", "last_pushed", "integration_mode", "local_only",
-    "commercial_api_required", "maturity", "capabilities", "forges_links", "notes",
+    "schema_version",
+    "project",
+    "repo",
+    "url",
+    "layer",
+    "license_spdx",
+    "language",
+    "stars_snapshot",
+    "last_pushed",
+    "integration_mode",
+    "local_only",
+    "commercial_api_required",
+    "maturity",
+    "capabilities",
+    "forges_links",
+    "notes",
 ];
 const INTEGRATION_ALLOWED: &[&str] = &[
-    "schema_version", "project", "repo", "url", "layer", "license_spdx", "license_file",
-    "language", "stars_snapshot", "last_pushed", "integration_mode", "local_only",
-    "commercial_api_required", "maturity", "capabilities", "forges_links", "install",
-    "config_refs", "notes",
+    "schema_version",
+    "project",
+    "repo",
+    "url",
+    "layer",
+    "license_spdx",
+    "license_file",
+    "language",
+    "stars_snapshot",
+    "last_pushed",
+    "integration_mode",
+    "local_only",
+    "commercial_api_required",
+    "maturity",
+    "capabilities",
+    "forges_links",
+    "install",
+    "config_refs",
+    "notes",
 ];
-const PROFILE_REQUIRED: &[&str] = &["id", "vendor", "family", "display_name", "match", "connection_methods", "capabilities"];
-const WORKFLOW_REQUIRED: &[&str] = &["schema_version", "id", "name", "stage", "description", "trigger", "steps", "verification"];
+const PROFILE_REQUIRED: &[&str] = &[
+    "id",
+    "vendor",
+    "family",
+    "display_name",
+    "match",
+    "connection_methods",
+    "capabilities",
+];
+const WORKFLOW_REQUIRED: &[&str] = &[
+    "schema_version",
+    "id",
+    "name",
+    "stage",
+    "description",
+    "trigger",
+    "steps",
+    "verification",
+];
 const WORKFLOW_ALLOWED: &[&str] = &[
-    "schema_version", "id", "name", "stage", "description", "trigger", "inputs",
-    "steps", "verification", "rollback", "related_integrations",
+    "schema_version",
+    "id",
+    "name",
+    "stage",
+    "description",
+    "trigger",
+    "inputs",
+    "steps",
+    "verification",
+    "rollback",
+    "related_integrations",
 ];
 const STEP_REQUIRED: &[&str] = &["id", "action", "description"];
-const STEP_ALLOWED: &[&str] = &["id", "action", "description", "tool", "risk", "requires_confirmation", "on_failure"];
+const STEP_ALLOWED: &[&str] = &[
+    "id",
+    "action",
+    "description",
+    "tool",
+    "risk",
+    "requires_confirmation",
+    "on_failure",
+];
 
 fn sorted_dirs(dir: &Path) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = fs::read_dir(dir)
-        .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
+        .map(|rd| {
+            rd.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir())
+                .collect()
+        })
         .unwrap_or_default();
     out.sort();
     out
@@ -56,7 +141,9 @@ fn sorted_dirs(dir: &Path) -> Vec<PathBuf> {
 pub fn integration_manifest_paths(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for layer_dir in sorted_dirs(&root.join("integrations")) {
-        let Some(name) = layer_dir.file_name().and_then(|s| s.to_str()) else { continue };
+        let Some(name) = layer_dir.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
         if name.starts_with('_') {
             continue;
         }
@@ -78,7 +165,12 @@ pub fn profile_paths(root: &Path) -> Vec<PathBuf> {
             continue;
         }
         let mut files: Vec<PathBuf> = fs::read_dir(&profiles)
-            .map(|rd| rd.flatten().map(|e| e.path()).filter(|p| p.extension().and_then(|e| e.to_str()) == Some("yaml")).collect())
+            .map(|rd| {
+                rd.flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("yaml"))
+                    .collect()
+            })
             .unwrap_or_default();
         files.sort();
         out.extend(files);
@@ -89,7 +181,9 @@ pub fn profile_paths(root: &Path) -> Vec<PathBuf> {
 pub fn workflow_paths(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for stage_dir in sorted_dirs(&root.join("workflows")) {
-        let Some(name) = stage_dir.file_name().and_then(|s| s.to_str()) else { continue };
+        let Some(name) = stage_dir.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
         if name.starts_with('_') {
             continue;
         }
@@ -97,7 +191,12 @@ pub fn workflow_paths(root: &Path) -> Vec<PathBuf> {
             .map(|rd| {
                 rd.flatten()
                     .map(|e| e.path())
-                    .filter(|p| p.file_name().and_then(|n| n.to_str()).map(|n| n.ends_with(".workflow.yaml")).unwrap_or(false))
+                    .filter(|p| {
+                        p.file_name()
+                            .and_then(|n| n.to_str())
+                            .map(|n| n.ends_with(".workflow.yaml"))
+                            .unwrap_or(false)
+                    })
                     .collect()
             })
             .unwrap_or_default();
@@ -109,7 +208,8 @@ pub fn workflow_paths(root: &Path) -> Vec<PathBuf> {
 
 fn load_yaml(path: &Path) -> std::result::Result<Value, String> {
     let text = fs::read_to_string(path).map_err(|e| format!("读取失败 {}: {e}", path.display()))?;
-    serde_yaml::from_str::<Value>(&text).map_err(|e| format!("YAML 解析失败 {}: {e}", path.display()))
+    serde_yaml::from_str::<Value>(&text)
+        .map_err(|e| format!("YAML 解析失败 {}: {e}", path.display()))
 }
 
 fn id_ok(s: &str) -> bool {
@@ -126,9 +226,10 @@ fn repo_ok(s: &str) -> bool {
     if parts.len() != 2 || parts.iter().any(|p| p.is_empty()) {
         return false;
     }
-    parts
-        .iter()
-        .all(|p| p.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-')))
+    parts.iter().all(|p| {
+        p.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
+    })
 }
 
 fn date_ok(s: &str) -> bool {
@@ -136,7 +237,9 @@ fn date_ok(s: &str) -> bool {
     b.len() == 10
         && b[4] == b'-'
         && b[7] == b'-'
-        && b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
 }
 
 fn str_field<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
@@ -155,7 +258,11 @@ fn rel_root_for(path: &Path) -> PathBuf {
 pub fn validate_integration(path: &Path) -> Vec<String> {
     let mut errs = Vec::new();
     let root = rel_root_for(path);
-    let rel = path.strip_prefix(&root).unwrap_or(path).display().to_string();
+    let rel = path
+        .strip_prefix(&root)
+        .unwrap_or(path)
+        .display()
+        .to_string();
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -163,7 +270,11 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
     let Some(obj) = v.as_object() else {
         return vec![format!("{rel}: 顶层必须是映射")];
     };
-    let dir_name = path.parent().and_then(|p| p.file_name()).and_then(|s| s.to_str()).unwrap_or("");
+    let dir_name = path
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|s| s.to_str())
+        .unwrap_or("");
     let layer_dir = path
         .parent()
         .and_then(|p| p.parent())
@@ -193,7 +304,10 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
     if !str_field(&v, "repo").map(repo_ok).unwrap_or(false) {
         errs.push(format!("{rel}: repo 必须形如 owner/name"));
     }
-    if !str_field(&v, "url").map(|u| u.starts_with("https://github.com/")).unwrap_or(false) {
+    if !str_field(&v, "url")
+        .map(|u| u.starts_with("https://github.com/"))
+        .unwrap_or(false)
+    {
         errs.push(format!("{rel}: url 必须以 https://github.com/ 开头"));
     }
     let layer = str_field(&v, "layer").unwrap_or("");
@@ -213,12 +327,20 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
         }
     };
     if !layer.is_empty() && !allowed_layers.contains(&layer) {
-        errs.push(format!("{rel}: layer={layer:?} 与目录 {layer_dir:?} 不匹配（允许: {allowed_layers:?}）"));
+        errs.push(format!(
+            "{rel}: layer={layer:?} 与目录 {layer_dir:?} 不匹配（允许: {allowed_layers:?}）"
+        ));
     }
-    if str_field(&v, "license_spdx").map(|s| s.trim().is_empty()).unwrap_or(true) {
+    if str_field(&v, "license_spdx")
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+    {
         errs.push(format!("{rel}: license_spdx 不能为空"));
     }
-    if str_field(&v, "language").map(|s| s.trim().is_empty()).unwrap_or(true) {
+    if str_field(&v, "language")
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+    {
         errs.push(format!("{rel}: language 不能为空"));
     }
     match v.get("stars_snapshot").and_then(Value::as_u64) {
@@ -230,7 +352,9 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
     }
     let mode = str_field(&v, "integration_mode").unwrap_or("");
     if !INTEGRATION_MODES.contains(&mode) {
-        errs.push(format!("{rel}: integration_mode={mode:?} 不在枚举内 {INTEGRATION_MODES:?}"));
+        errs.push(format!(
+            "{rel}: integration_mode={mode:?} 不在枚举内 {INTEGRATION_MODES:?}"
+        ));
     }
     for b in ["local_only", "commercial_api_required"] {
         if !v.get(b).map(Value::is_boolean).unwrap_or(false) {
@@ -271,7 +395,10 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
         }
         None => errs.push(format!("{rel}: forges_links 必须是数组")),
     }
-    if str_field(&v, "notes").map(|s| s.trim().is_empty()).unwrap_or(true) {
+    if str_field(&v, "notes")
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
+    {
         errs.push(format!("{rel}: notes 不能为空"));
     }
     if let Some(arr) = v.get("config_refs").and_then(Value::as_array) {
@@ -319,7 +446,10 @@ fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
         errs.push(format!("{rel}: family={family:?} 不在枚举内"));
     }
     for s in ["vendor", "display_name"] {
-        if str_field(&v, s).map(|x| x.trim().is_empty()).unwrap_or(true) {
+        if str_field(&v, s)
+            .map(|x| x.trim().is_empty())
+            .unwrap_or(true)
+        {
             errs.push(format!("{rel}: {s} 不能为空"));
         }
     }
@@ -369,7 +499,11 @@ pub fn validate_workflow(path: &Path) -> Vec<String> {
 
 fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
     let mut errs = Vec::new();
-    let rel = path.strip_prefix(root).unwrap_or(path).display().to_string();
+    let rel = path
+        .strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string();
     let v = match load_yaml(path) {
         Ok(v) => v,
         Err(e) => return vec![e],
@@ -404,10 +538,15 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
         errs.push(format!("{rel}: stage={stage:?} 不在枚举内"));
     }
     if stage != stage_dir {
-        errs.push(format!("{rel}: stage={stage:?} 必须等于目录名 {stage_dir:?}"));
+        errs.push(format!(
+            "{rel}: stage={stage:?} 必须等于目录名 {stage_dir:?}"
+        ));
     }
     for s in ["name", "description", "trigger"] {
-        if str_field(&v, s).map(|x| x.trim().is_empty()).unwrap_or(true) {
+        if str_field(&v, s)
+            .map(|x| x.trim().is_empty())
+            .unwrap_or(true)
+        {
             errs.push(format!("{rel}: {s} 不能为空"));
         }
     }
@@ -454,7 +593,10 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
     }
     match v.get("verification").and_then(Value::as_array) {
         Some(arr) if !arr.is_empty() => {
-            if arr.iter().any(|x| x.as_str().map(|s| s.trim().is_empty()).unwrap_or(true)) {
+            if arr
+                .iter()
+                .any(|x| x.as_str().map(|s| s.trim().is_empty()).unwrap_or(true))
+            {
                 errs.push(format!("{rel}: verification 元素必须是非空字符串"));
             }
         }
@@ -462,7 +604,9 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
     }
     match v.get("rollback").and_then(Value::as_array) {
         Some(arr) if !arr.is_empty() => {}
-        _ => errs.push(format!("{rel}: rollback 必须是非空数组（失败时必须可回滚）")),
+        _ => errs.push(format!(
+            "{rel}: rollback 必须是非空数组（失败时必须可回滚）"
+        )),
     }
     if let Some(arr) = v.get("related_integrations").and_then(Value::as_array) {
         for r in arr {
@@ -470,7 +614,12 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                 errs.push(format!("{rel}: related_integrations 元素必须是字符串"));
                 continue;
             };
-            if !root.join("integrations").join(s).join("integration.yaml").is_file() {
+            if !root
+                .join("integrations")
+                .join(s)
+                .join("integration.yaml")
+                .is_file()
+            {
                 errs.push(format!("{rel}: related_integrations 引用不存在: {s}"));
             }
         }
@@ -496,13 +645,25 @@ pub fn validate_all() -> Vec<String> {
 pub fn validate_in(root: &std::path::Path) -> Vec<String> {
     let mut errs = Vec::new();
     for p in integration_manifest_paths(root) {
-        errs.extend(validate_integration(&p).into_iter().map(|e| format!("[integration] {e}")));
+        errs.extend(
+            validate_integration(&p)
+                .into_iter()
+                .map(|e| format!("[integration] {e}")),
+        );
     }
     for p in profile_paths(root) {
-        errs.extend(validate_profile_in(&p, root).into_iter().map(|e| format!("[profile] {e}")));
+        errs.extend(
+            validate_profile_in(&p, root)
+                .into_iter()
+                .map(|e| format!("[profile] {e}")),
+        );
     }
     for p in workflow_paths(root) {
-        errs.extend(validate_workflow_in(&p, root).into_iter().map(|e| format!("[workflow] {e}")));
+        errs.extend(
+            validate_workflow_in(&p, root)
+                .into_iter()
+                .map(|e| format!("[workflow] {e}")),
+        );
     }
     errs
 }

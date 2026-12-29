@@ -13,7 +13,10 @@ pub struct GenericDeviceAdapter {
 
 impl GenericDeviceAdapter {
     pub fn new() -> Self {
-        Self { profile: load_profile("generic-device"), audit: AuditLog::from_env() }
+        Self {
+            profile: load_profile("generic-device"),
+            audit: AuditLog::from_env(),
+        }
     }
 }
 
@@ -61,7 +64,10 @@ impl BaseAdapter for GenericDeviceAdapter {
             ));
         }
         let get = |key: &str| -> Option<String> {
-            observed.and_then(|o| o.get(key)).and_then(|v| v.as_str()).map(String::from)
+            observed
+                .and_then(|o| o.get(key))
+                .and_then(|v| v.as_str())
+                .map(String::from)
         };
         Ok(DeviceIdentity {
             vendor: get("vendor").unwrap_or_else(|| "unknown".to_string()),

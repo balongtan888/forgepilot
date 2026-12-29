@@ -38,7 +38,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let host = dev["host"].as_str().unwrap_or("?");
         let authorized = dev["authorized"].as_bool().unwrap_or(false);
         let Some(p) = probes.get(id) else {
-            lines.push(format!("[WARN] {id} ({family} / {adapter}, {host}): 无探测数据"));
+            lines.push(format!(
+                "[WARN] {id} ({family} / {adapter}, {host}): 无探测数据"
+            ));
             warn_count += 1;
             continue;
         };
@@ -91,15 +93,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         if is_warn {
             warn_count += 1;
-            lines.push(format!("[WARN] {id} ({family} / {adapter}, {host}): {}", findings.join(", ")));
+            lines.push(format!(
+                "[WARN] {id} ({family} / {adapter}, {host}): {}",
+                findings.join(", ")
+            ));
         } else {
             ok_count += 1;
-            lines.push(format!("[OK] {id} ({family} / {adapter}, {host}): {}", findings.join(", ")));
+            lines.push(format!(
+                "[OK] {id} ({family} / {adapter}, {host}): {}",
+                findings.join(", ")
+            ));
         }
     }
 
     lines.push("------------------------------------------------------------".to_string());
-    lines.push(format!("汇总: OK={ok_count}  WARN={warn_count}  CRIT={crit_count}"));
+    lines.push(format!(
+        "汇总: OK={ok_count}  WARN={warn_count}  CRIT={crit_count}"
+    ));
     lines.push("处置原则: 仅巡检与建议；重启/升级等写操作必须走对应工作流并人工确认（L3），未授权设备（authorized=false）不执行任何变更。".to_string());
 
     let report = lines.join("\n");
@@ -110,7 +120,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => root.join("var/reports"),
     };
     std::fs::create_dir_all(&dir)?;
-    let date = now_iso8601().chars().take(10).collect::<String>().replace('-', "");
+    let date = now_iso8601()
+        .chars()
+        .take(10)
+        .collect::<String>()
+        .replace('-', "");
     let out_path = dir.join(format!("ops-maintenance-{date}.txt"));
     std::fs::write(&out_path, format!("{report}\n"))?;
     println!("\n报告已写入: {}", out_path.display());

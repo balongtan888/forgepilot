@@ -69,13 +69,18 @@ impl OntAdapter {
             )
             .risk(RiskLevel::L2Input)
             .tool("computer_use.desktop"),
-            PlanStep::new("navigate", &format!("进入目标页面：{goal}"))
-                .risk(RiskLevel::L1Navigate),
-            PlanStep::new("read_fields", "读取页面上可见的状态字段，记录到 Plan.notes / 审计日志")
-                .risk(RiskLevel::L0Read)
-                .tool("computer_use.vision"),
-            PlanStep::new("close_without_change", "只读操作：不改任何配置，直接关闭页面")
-                .risk(RiskLevel::L0Read),
+            PlanStep::new("navigate", &format!("进入目标页面：{goal}")).risk(RiskLevel::L1Navigate),
+            PlanStep::new(
+                "read_fields",
+                "读取页面上可见的状态字段，记录到 Plan.notes / 审计日志",
+            )
+            .risk(RiskLevel::L0Read)
+            .tool("computer_use.vision"),
+            PlanStep::new(
+                "close_without_change",
+                "只读操作：不改任何配置，直接关闭页面",
+            )
+            .risk(RiskLevel::L0Read),
         ]
     }
 
@@ -87,9 +92,12 @@ impl OntAdapter {
             .and_then(|v| v.as_str())
             .unwrap_or("http://<gateway-ip>/");
         vec![
-            PlanStep::new("open_console", &format!("浏览器打开光猫管理页：{console_url}"))
-                .risk(RiskLevel::L1Navigate)
-                .tool("computer_use.browser"),
+            PlanStep::new(
+                "open_console",
+                &format!("浏览器打开光猫管理页：{console_url}"),
+            )
+            .risk(RiskLevel::L1Navigate)
+            .tool("computer_use.browser"),
             PlanStep::new("login", "操作员本人登录（凭据不进入自动化）").risk(RiskLevel::L2Input),
             PlanStep::new("navigate_firmware_page", "进入「系统管理 → 固件升级」页面")
                 .risk(RiskLevel::L1Navigate),
@@ -107,8 +115,11 @@ impl OntAdapter {
             .tool("computer_use.desktop"),
             PlanStep::new("wait_upgrade", "等待升级完成并自动重启（期间不得断电）")
                 .risk(RiskLevel::L3Commit),
-            PlanStep::new("verify_version", "重启后登录管理页读取版本号，确认与目标版本一致")
-                .risk(RiskLevel::L0Read),
+            PlanStep::new(
+                "verify_version",
+                "重启后登录管理页读取版本号，确认与目标版本一致",
+            )
+            .risk(RiskLevel::L0Read),
         ]
     }
 }
@@ -147,7 +158,8 @@ impl BaseAdapter for OntAdapter {
         let signals = ctx.signals();
         if observed.is_none() && signals.is_none() {
             return Err(AdapterError::ConnectionFailed(
-                "ONT 适配器需要 ctx.extra['observed'] 或 ctx.extra['signals']（页面/接口观测结果）".to_string(),
+                "ONT 适配器需要 ctx.extra['observed'] 或 ctx.extra['signals']（页面/接口观测结果）"
+                    .to_string(),
             ));
         }
 
@@ -186,7 +198,11 @@ impl BaseAdapter for OntAdapter {
         let steps = match operation {
             "status.read" | "config.read" => self.web_console_steps(ctx, "状态/网络信息页"),
             "firmware.upgrade" => {
-                if !self.capabilities().iter().any(|c| c == capability::FIRMWARE_UPGRADE) {
+                if !self
+                    .capabilities()
+                    .iter()
+                    .any(|c| c == capability::FIRMWARE_UPGRADE)
+                {
                     return Err(AdapterError::UnsupportedCapability(format!(
                         "{}: 该光猫画像不支持固件升级（仅支持只读状态读取）",
                         self.name
@@ -201,6 +217,12 @@ impl BaseAdapter for OntAdapter {
                 )))
             }
         };
-        Ok(Plan::new(&self.name, operation, &ctx.host, steps, ctx.dry_run))
+        Ok(Plan::new(
+            &self.name,
+            operation,
+            &ctx.host,
+            steps,
+            ctx.dry_run,
+        ))
     }
 }

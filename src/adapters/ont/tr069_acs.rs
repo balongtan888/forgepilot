@@ -37,7 +37,12 @@ impl GenieAcsClient {
     }
 
     /// 只读请求入口：method 必须是 GET。
-    pub fn request(&self, method: &str, path: &str, params: &[(&str, String)]) -> Result<Vec<Value>> {
+    pub fn request(
+        &self,
+        method: &str,
+        path: &str,
+        params: &[(&str, String)],
+    ) -> Result<Vec<Value>> {
         if method != "GET" {
             return Err(AdapterError::Other(
                 "GenieAcsClient 为只读客户端：只允许 GET，拒绝任何写操作".to_string(),
@@ -88,7 +93,11 @@ impl GenieAcsClient {
     pub fn get_device(&self, device_id: &str) -> Result<Option<Value>> {
         let q = serde_json::json!({"$eq": device_id});
         let query = serde_json::json!({"_id": q}).to_string();
-        let list = self.request("GET", "devices/", &[("query", query), ("limit", "1".to_string())])?;
+        let list = self.request(
+            "GET",
+            "devices/",
+            &[("query", query), ("limit", "1".to_string())],
+        )?;
         Ok(list.into_iter().next())
     }
 
@@ -97,7 +106,10 @@ impl GenieAcsClient {
         let s = |v: Option<&Value>| v.and_then(Value::as_str).unwrap_or("").to_string();
         let serial = s(device.get("_id"));
         let serial = if serial.is_empty() {
-            s(walk_value(device, &["Device", "DeviceInfo", "SerialNumber"]))
+            s(walk_value(
+                device,
+                &["Device", "DeviceInfo", "SerialNumber"],
+            ))
         } else {
             serial
         };
@@ -142,7 +154,9 @@ fn percent_encode(s: &str) -> String {
 /// 极简 HTTP/1.0 GET（仅 http:// 内网地址；生产环境建议用 reqwest/ureq 等带 TLS 的客户端）。
 fn http_get(url: &str, _user: Option<&str>, _pass: Option<&str>) -> Result<(u16, Vec<u8>)> {
     let rest = url.strip_prefix("http://").ok_or_else(|| {
-        AdapterError::ConnectionFailed("GenieACS 仅支持 http:// 内网地址（内置最小客户端）".to_string())
+        AdapterError::ConnectionFailed(
+            "GenieACS 仅支持 http:// 内网地址（内置最小客户端）".to_string(),
+        )
     })?;
     let (hostport, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
@@ -155,7 +169,8 @@ fn http_get(url: &str, _user: Option<&str>, _pass: Option<&str>) -> Result<(u16,
     };
     let mut stream = std::net::TcpStream::connect(&addr)
         .map_err(|e| AdapterError::ConnectionFailed(format!("连接 {addr} 失败: {e}")))?;
-    let req = format!("GET {path} HTTP/1.0\r\nHost: {hostport}\r\nAccept: application/json\r\n\r\n");
+    let req =
+        format!("GET {path} HTTP/1.0\r\nHost: {hostport}\r\nAccept: application/json\r\n\r\n");
     stream
         .write_all(req.as_bytes())
         .map_err(|e| AdapterError::ConnectionFailed(format!("发送请求失败: {e}")))?;

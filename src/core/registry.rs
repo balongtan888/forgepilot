@@ -19,12 +19,16 @@ pub struct AdapterRegistry {
 
 impl AdapterRegistry {
     pub fn new() -> Self {
-        Self { adapters: Vec::new() }
+        Self {
+            adapters: Vec::new(),
+        }
     }
 
     /// 内置适配器：光猫 4 个 + OpenWrt 路由器 + 通用交换机 + 通用设备。
     pub fn with_builtins() -> Self {
-        Self { adapters: builtin_adapters() }
+        Self {
+            adapters: builtin_adapters(),
+        }
     }
 
     pub fn register(&mut self, adapter: Box<dyn BaseAdapter>) {
