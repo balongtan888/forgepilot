@@ -96,7 +96,10 @@ mod tests {
             "with space",
             "profile.yaml",
         ] {
-            assert!(!valid_profile_id(bad), "accepted unsafe profile id: {bad:?}");
+            assert!(
+                !valid_profile_id(bad),
+                "accepted unsafe profile id: {bad:?}"
+            );
             assert_eq!(find_profile_path(bad), None);
         }
     }

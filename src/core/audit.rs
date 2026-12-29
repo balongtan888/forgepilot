@@ -84,8 +84,6 @@ impl AuditLog {
     /// 追加一条记录，返回写入的 JSON 值。
     pub fn log(&self, event: &str, fields: Value) -> Value {
         let mut obj = Map::new();
-        obj.insert("ts".to_string(), Value::String(now_iso8601()));
-        obj.insert("event".to_string(), Value::String(event.to_string()));
         match redact(&fields) {
             Value::Object(m) => {
                 for (k, v) in m {
@@ -96,6 +94,10 @@ impl AuditLog {
                 obj.insert("fields".to_string(), other);
             }
         }
+        // Reserved metadata is written last so caller-supplied fields cannot
+        // spoof the audit timestamp or event name.
+        obj.insert("ts".to_string(), Value::String(now_iso8601()));
+        obj.insert("event".to_string(), Value::String(event.to_string()));
         let rec = Value::Object(obj);
         if !self.disabled {
             if let Some(parent) = self.path.parent() {
@@ -265,6 +267,27 @@ mod tail_tests {
         assert_eq!(tail.len(), 1500);
         assert_eq!(tail[0]["i"], 500);
         assert_eq!(tail[1499]["i"], 1999);
+        let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn log_reserved_fields_cannot_spoof_timestamp_or_event() {
+        let path = std::env::temp_dir().join(format!(
+            "forgepilot-audit-reserved-{}.jsonl",
+            std::process::id()
+        ));
+        let _ = fs::remove_file(&path);
+        let log = AuditLog::with_path(&path);
+        let rec = log.log(
+            "real.event",
+            serde_json::json!({"ts": "1999-01-01T00:00:00Z", "event": "spoofed", "i": 1}),
+        );
+        assert_eq!(rec["event"], "real.event");
+        assert_ne!(rec["ts"], "1999-01-01T00:00:00Z");
+        let tail = log.tail(1);
+        assert_eq!(tail[0]["event"], "real.event");
+        assert_ne!(tail[0]["ts"], "1999-01-01T00:00:00Z");
+        assert_eq!(tail[0]["i"], 1);
         let _ = fs::remove_file(&path);
     }
 

@@ -240,9 +240,12 @@ fn relative_repo_path_ok(s: &str) -> bool {
     }
     let path = Path::new(s);
     !path.is_absolute()
-        && path
-            .components()
-            .all(|c| matches!(c, std::path::Component::Normal(_) | std::path::Component::CurDir))
+        && path.components().all(|c| {
+            matches!(
+                c,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        })
 }
 
 fn date_ok(s: &str) -> bool {
@@ -433,9 +436,9 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
         Some(arr) => {
             for l in arr {
                 match l.as_str() {
-                    Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
-                        "{rel}: forges_links 必须是仓库内相对路径: {s}"
-                    )),
+                    Some(s) if !relative_repo_path_ok(s) => {
+                        errs.push(format!("{rel}: forges_links 必须是仓库内相对路径: {s}"))
+                    }
                     Some(s) if !repo_path_exists_inside(&root, s) => {
                         errs.push(format!("{rel}: forges_links 路径不存在或解析到仓库外: {s}"))
                     }
@@ -457,9 +460,9 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
             Some(arr) => {
                 for r in arr {
                     match r.as_str() {
-                        Some(s) if !relative_repo_path_ok(s) => errs.push(format!(
-                            "{rel}: config_refs 必须是仓库内相对路径: {s}"
-                        )),
+                        Some(s) if !relative_repo_path_ok(s) => {
+                            errs.push(format!("{rel}: config_refs 必须是仓库内相对路径: {s}"))
+                        }
                         Some(s) if !repo_path_exists_inside(&root, s) => {
                             errs.push(format!("{rel}: config_refs 路径不存在或解析到仓库外: {s}"));
                         }
@@ -537,9 +540,7 @@ fn validate_profile_in(path: &Path, root: &Path) -> Vec<String> {
                 if let Some(weight) = rule.get("weight").filter(|w| !w.is_null()) {
                     match weight.as_f64() {
                         Some(w) if w.is_finite() && (0.0..=1.0).contains(&w) => {}
-                        _ => errs.push(format!(
-                            "{rel}: match.weight 必须是 0 到 1 之间的有限数字"
-                        )),
+                        _ => errs.push(format!("{rel}: match.weight 必须是 0 到 1 之间的有限数字")),
                     }
                 }
             }
@@ -632,11 +633,7 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
         match inputs.as_array() {
             Some(arr) => {
                 for (i, item) in arr.iter().enumerate() {
-                    if item
-                        .as_str()
-                        .map(|s| s.trim().is_empty())
-                        .unwrap_or(true)
-                    {
+                    if item.as_str().map(|s| s.trim().is_empty()).unwrap_or(true) {
                         errs.push(format!("{rel}: inputs[{i}] 必须是非空字符串"));
                     }
                 }
@@ -677,14 +674,8 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                 }
                 for k in ["tool", "on_failure"] {
                     if let Some(value) = sobj.get(k) {
-                        if value
-                            .as_str()
-                            .map(|s| s.trim().is_empty())
-                            .unwrap_or(true)
-                        {
-                            errs.push(format!(
-                                "{rel}: steps[{i}].{k} 必须是非空字符串"
-                            ));
+                        if value.as_str().map(|s| s.trim().is_empty()).unwrap_or(true) {
+                            errs.push(format!("{rel}: steps[{i}].{k} 必须是非空字符串"));
                         }
                     }
                 }
@@ -693,15 +684,11 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                     Some(value) => match value.as_str() {
                         Some(r) if RiskStr::parse(r).is_some() => r,
                         Some(r) => {
-                            errs.push(format!(
-                                "{rel}: steps[{i}].risk={r:?} 不在枚举内"
-                            ));
+                            errs.push(format!("{rel}: steps[{i}].risk={r:?} 不在枚举内"));
                             ""
                         }
                         None => {
-                            errs.push(format!(
-                                "{rel}: steps[{i}].risk 必须是字符串枚举"
-                            ));
+                            errs.push(format!("{rel}: steps[{i}].risk 必须是字符串枚举"));
                             ""
                         }
                     },
@@ -765,13 +752,11 @@ fn validate_workflow_in(path: &Path, root: &Path) -> Vec<String> {
                         ));
                         continue;
                     }
-                    if !root
-                        .join("integrations")
-                        .join(s)
-                        .join("integration.yaml")
-                        .is_file()
-                    {
-                        errs.push(format!("{rel}: related_integrations 引用不存在: {s}"));
+                    let target = format!("integrations/{s}/integration.yaml");
+                    if !repo_path_exists_inside(root, &target) {
+                        errs.push(format!(
+                            "{rel}: related_integrations 引用不存在或解析到仓库外: {s}"
+                        ));
                     }
                 }
             }
@@ -848,10 +833,8 @@ mod root_scope_tests {
 
     #[test]
     fn manifest_paths_cannot_escape_the_repository() {
-        let root = std::env::temp_dir().join(format!(
-            "forgepilot-validate-escape-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("forgepilot-validate-escape-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let outside = root
             .parent()
@@ -887,10 +870,8 @@ mod root_scope_tests {
 
     #[test]
     fn invalid_profile_regex_is_rejected() {
-        let root = std::env::temp_dir().join(format!(
-            "forgepilot-validate-regex-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("forgepilot-validate-regex-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let profile = root.join("adapters/router/profiles/bad-regex.yaml");
         fs::create_dir_all(profile.parent().unwrap()).unwrap();
@@ -910,10 +891,8 @@ mod root_scope_tests {
 
     #[test]
     fn invalid_weight_and_traversal_related_integration_are_rejected() {
-        let root = std::env::temp_dir().join(format!(
-            "forgepilot-validate-weight-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("forgepilot-validate-weight-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let profile = root.join("adapters/router/profiles/demo.yaml");
         let workflow = root.join("workflows/configuration/demo.workflow.yaml");
@@ -988,10 +967,10 @@ mod root_scope_tests {
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&root);
-        let outside = root
-            .parent()
-            .unwrap()
-            .join(format!("forgepilot-symlink-secret-{}.txt", std::process::id()));
+        let outside = root.parent().unwrap().join(format!(
+            "forgepilot-symlink-secret-{}.txt",
+            std::process::id()
+        ));
         fs::write(&outside, "secret").unwrap();
         let manifest = root.join("integrations/networking/demo/integration.yaml");
         fs::create_dir_all(manifest.parent().unwrap()).unwrap();
@@ -1021,6 +1000,41 @@ mod root_scope_tests {
         );
         let _ = fs::remove_file(&outside);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn related_integration_symlink_outside_repo_is_rejected() {
+        use std::os::unix::fs::symlink;
+        let root = std::env::temp_dir().join(format!(
+            "forgepilot-validate-related-symlink-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let outside = root
+            .parent()
+            .unwrap()
+            .join(format!("forgepilot-related-secret-{}", std::process::id()));
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("integration.yaml"), "schema_version: 1\n").unwrap();
+        let workflow = root.join("workflows/configuration/demo.workflow.yaml");
+        fs::create_dir_all(workflow.parent().unwrap()).unwrap();
+        let link_parent = root.join("integrations/networking");
+        fs::create_dir_all(&link_parent).unwrap();
+        symlink(&outside, link_parent.join("evil")).unwrap();
+        fs::write(
+            &workflow,
+            "schema_version: 1\nid: demo-flow\nname: Demo\nstage: configuration\ndescription: Demo\ntrigger: manual\nsteps:\n  - id: s1\n    action: read\n    description: read only\nverification: [ok]\nrollback: [none]\nrelated_integrations: [networking/evil]\n",
+        )
+        .unwrap();
+        let errs = validate_workflow(&workflow);
+        assert!(
+            errs.iter()
+                .any(|e| e.contains("related_integrations") && e.contains("解析到仓库外")),
+            "symlink escaping repo must be rejected: {errs:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&outside);
     }
 
     #[test]
