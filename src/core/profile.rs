@@ -49,8 +49,19 @@ pub fn load_profile(profile_id: &str) -> Option<Profile> {
     serde_yaml::from_str(&text).ok()
 }
 
+fn valid_profile_id(profile_id: &str) -> bool {
+    let mut chars = profile_id.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit() => {}
+        _ => return false,
+    }
+    chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 pub fn find_profile_path(profile_id: &str) -> Option<PathBuf> {
-    if profile_id.is_empty() {
+    // Profile ids are used as file names; reject separators and `..` so a
+    // caller-supplied id can never escape adapters/*/profiles/.
+    if !valid_profile_id(profile_id) {
         return None;
     }
     let root = crate::repo_root().join("adapters");
@@ -64,4 +75,29 @@ pub fn find_profile_path(profile_id: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn profile_id_must_be_a_plain_slug() {
+        assert!(valid_profile_id("huawei-ont"));
+        assert!(valid_profile_id("generic-2"));
+        for bad in [
+            "",
+            "..",
+            "../router/profiles/openwrt-generic",
+            "router/openwrt-generic",
+            "router\\openwrt-generic",
+            "Huawei",
+            "-leading",
+            "with space",
+            "profile.yaml",
+        ] {
+            assert!(!valid_profile_id(bad), "accepted unsafe profile id: {bad:?}");
+            assert_eq!(find_profile_path(bad), None);
+        }
+    }
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.0] - 2026-12-29
+
+### Fixed
+- `find_profile_path` 校验 `profile_id` 必须为纯小写 slug（字母/数字/连字符），拒绝 `/`、`\`、`..`、空串等输入，修复外部 profile id 可能逃逸 `adapters/*/profiles/` 的路径穿越问题；补充回归测试。
+
 ## [0.6.0] - 2026-12-29
 
 ### Fixed
