@@ -234,12 +234,34 @@ fn repo_ok(s: &str) -> bool {
 
 fn date_ok(s: &str) -> bool {
     let b = s.as_bytes();
-    b.len() == 10
-        && b[4] == b'-'
-        && b[7] == b'-'
-        && b.iter()
+    if b.len() != 10
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || !b
+            .iter()
             .enumerate()
             .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    {
+        return false;
+    }
+    let year = (b[0] - b'0') as u32 * 1000
+        + (b[1] - b'0') as u32 * 100
+        + (b[2] - b'0') as u32 * 10
+        + (b[3] - b'0') as u32;
+    let month = (b[5] - b'0') as u32 * 10 + (b[6] - b'0') as u32;
+    let day = (b[8] - b'0') as u32 * 10 + (b[9] - b'0') as u32;
+    if year == 0 || !(1..=12).contains(&month) {
+        return false;
+    }
+    let leap = (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400);
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=max_day).contains(&day)
 }
 
 fn str_field<'a>(v: &'a Value, key: &str) -> Option<&'a str> {
@@ -679,6 +701,11 @@ mod unit_tests {
         assert!(repo_ok("owner/name"));
         assert!(!repo_ok("owner/name/extra"));
         assert!(date_ok("2026-12-27"));
+        assert!(date_ok("2024-02-29"));
+        assert!(!date_ok("2026-02-29"));
+        assert!(!date_ok("2026-04-31"));
+        assert!(!date_ok("2026-13-01"));
+        assert!(!date_ok("0000-01-01"));
         assert!(!date_ok("2026/12/27"));
     }
 }
