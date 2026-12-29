@@ -9,8 +9,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const SENSITIVE_KEYS: &[&str] = &["password", "passwd", "secret", "token", "key"];
 
 pub fn is_sensitive_key(key: &str) -> bool {
-    let lower = key.to_ascii_lowercase();
-    SENSITIVE_KEYS.iter().any(|s| lower.contains(s))
+    // ASCII case-insensitive substring matching without allocating a lowercase
+    // copy of every key (redaction walks every field of every audit record).
+    let bytes = key.as_bytes();
+    SENSITIVE_KEYS.iter().any(|needle| {
+        let needle = needle.as_bytes();
+        bytes.len() >= needle.len()
+            && bytes
+                .windows(needle.len())
+                .any(|w| w.iter().zip(needle).all(|(a, b)| a.eq_ignore_ascii_case(b)))
+    })
 }
 
 /// 把敏感字段替换成 ***（递归处理 object / array）。
@@ -119,8 +127,14 @@ impl AuditLog {
             return vec![];
         }
         const CHUNK: u64 = 8192;
-        let mut buf: Vec<u8> = Vec::new();
+        // Collect chunks from the tail and concatenate once. The previous
+        // version prepended each chunk into a growing Vec (re-copying the
+        // whole tail on every iteration), which was quadratic when tail()
+        // spanned many chunks.
+        let mut chunks: Vec<Vec<u8>> = Vec::new();
         let mut pos = len;
+        let mut total_newlines = 0usize;
+        let mut ends_with_newline = false;
         while pos > 0 {
             let take = CHUNK.min(pos);
             pos -= take;
@@ -128,17 +142,24 @@ impl AuditLog {
             if fh.seek(SeekFrom::Start(pos)).is_err() || fh.read_exact(&mut chunk).is_err() {
                 return vec![];
             }
-            chunk.extend_from_slice(&buf);
-            buf = chunk;
-            let newlines = buf.iter().filter(|&&b| b == b'\n').count();
-            let effective = if buf.last() == Some(&b'\n') {
-                newlines.saturating_sub(1)
+            if chunks.is_empty() {
+                ends_with_newline = chunk.last() == Some(&b'\n');
+            }
+            total_newlines += chunk.iter().filter(|&&b| b == b'\n').count();
+            chunks.push(chunk);
+            let effective = if ends_with_newline {
+                total_newlines.saturating_sub(1)
             } else {
-                newlines
+                total_newlines
             };
             if effective >= n {
                 break;
             }
+        }
+        let total_len: usize = chunks.iter().map(Vec::len).sum();
+        let mut buf: Vec<u8> = Vec::with_capacity(total_len);
+        for chunk in chunks.iter().rev() {
+            buf.extend_from_slice(chunk);
         }
         // If the chunked read stopped before byte 0, the buffer may start in
         // the middle of an older line (and even mid UTF-8 character). Drop
@@ -216,6 +237,35 @@ mod tail_tests {
         assert_eq!(r["nested"]["API_TOKEN"], "***");
         assert_eq!(r["nested"]["ok"][0]["Secret"], "***");
         assert_eq!(r["nested"]["ok"][0]["n"], 1);
+    }
+
+    #[test]
+    fn is_sensitive_key_matches_ascii_case_variants_without_allocation() {
+        assert!(is_sensitive_key("password"));
+        assert!(is_sensitive_key("API_TOKEN"));
+        assert!(is_sensitive_key("PassWord"));
+        assert!(is_sensitive_key("tokenizer"));
+        assert!(!is_sensitive_key("monarch"));
+        assert!(!is_sensitive_key("pässword"));
+        assert!(!is_sensitive_key("ke"));
+    }
+
+    #[test]
+    fn tail_reads_across_many_chunks_without_losing_records() {
+        let path = std::env::temp_dir().join(format!(
+            "forgepilot-audit-chunks-{}.jsonl",
+            std::process::id()
+        ));
+        let _ = fs::remove_file(&path);
+        let log = AuditLog::with_path(&path);
+        for i in 0..2000 {
+            log.log("tick", serde_json::json!({"i": i}));
+        }
+        let tail = log.tail(1500);
+        assert_eq!(tail.len(), 1500);
+        assert_eq!(tail[0]["i"], 500);
+        assert_eq!(tail[1499]["i"], 1999);
+        let _ = fs::remove_file(&path);
     }
 
     #[test]
