@@ -71,9 +71,9 @@ impl GenieAcsClient {
             Some(t) => t(method, &url),
             None => http_get(&url, self.username.as_deref(), self.password.as_deref())?,
         };
-        if status >= 400 {
+        if !(200..300).contains(&status) {
             return Err(AdapterError::ConnectionFailed(format!(
-                "GenieACS 返回 HTTP {status}: {url}"
+                "GenieACS 返回非成功 HTTP {status}: {url}"
             )));
         }
         if body.is_empty() {
@@ -247,12 +247,16 @@ fn http_get(url: &str, _user: Option<&str>, _pass: Option<&str>) -> Result<(u16,
         .position(|w| w == b"\r\n\r\n")
         .ok_or_else(|| AdapterError::Other("HTTP 响应格式异常".to_string()))?;
     let head = String::from_utf8_lossy(&buf[..pos]);
-    let status: u16 = head
-        .lines()
-        .next()
-        .and_then(|l| l.split_whitespace().nth(1))
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
+    let status_line = head.lines().next().unwrap_or("");
+    let status_token = status_line
+        .split_whitespace()
+        .nth(1)
+        .ok_or_else(|| AdapterError::Other("HTTP 响应缺少状态码".to_string()))?;
+    let status: u16 = status_token
+        .parse()
+        .ok()
+        .filter(|code| (100..=599).contains(code))
+        .ok_or_else(|| AdapterError::Other(format!("HTTP 响应状态码非法: {status_token}")))?;
     Ok((status, buf[pos + 4..].to_vec()))
 }
 
@@ -329,6 +333,39 @@ mod tests {
         assert!(
             err.to_string().contains("字节上限"),
             "expected size-limit error, got {err}"
+        );
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn request_rejects_redirects_and_not_modified_instead_of_treating_as_empty_success() {
+        for status in [301u16, 302, 304] {
+            let client = GenieAcsClient::with_transport("http://acs.local:7557", move |_, _| {
+                (status, b"[]".to_vec())
+            });
+            let err = client.list_devices(1).unwrap_err();
+            assert!(
+                matches!(err, AdapterError::ConnectionFailed(ref m) if m.contains(&status.to_string())),
+                "status {status} must be rejected, got {err:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn http_get_rejects_malformed_status_line() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut req = [0u8; 512];
+            let _ = stream.read(&mut req);
+            stream.write_all(b"NOTHTTP\r\n\r\n[]").unwrap();
+        });
+        let client = GenieAcsClient::new(&format!("http://{addr}"));
+        let err = client.list_devices(1).unwrap_err();
+        assert!(
+            matches!(err, AdapterError::Other(ref m) if m.contains("状态码")),
+            "malformed status must not default to 0/ok, got {err:?}"
         );
         server.join().unwrap();
     }
