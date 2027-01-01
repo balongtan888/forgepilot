@@ -223,7 +223,7 @@ fn id_ok(s: &str) -> bool {
 
 fn repo_ok(s: &str) -> bool {
     let parts: Vec<&str> = s.split('/').collect();
-    if parts.len() != 2 || parts.iter().any(|p| p.is_empty()) {
+    if parts.len() != 2 || parts.iter().any(|p| p.is_empty() || *p == "." || *p == "..") {
         return false;
     }
     parts.iter().all(|p| {
@@ -371,11 +371,14 @@ pub fn validate_integration(path: &Path) -> Vec<String> {
     if !str_field(&v, "repo").map(repo_ok).unwrap_or(false) {
         errs.push(format!("{rel}: repo 必须形如 owner/name"));
     }
-    if !str_field(&v, "url")
-        .map(|u| u.starts_with("https://github.com/"))
-        .unwrap_or(false)
-    {
-        errs.push(format!("{rel}: url 必须以 https://github.com/ 开头"));
+    let url_ok = match (str_field(&v, "repo"), str_field(&v, "url")) {
+        (Some(repo), Some(url)) if repo_ok(repo) => url == format!("https://github.com/{repo}"),
+        _ => false,
+    };
+    if !url_ok {
+        errs.push(format!(
+            "{rel}: url 必须与 repo 一致（https://github.com/<owner>/<name>）"
+        ));
     }
     let layer = str_field(&v, "layer").unwrap_or("");
     if !INTEGRATION_LAYERS.contains(&layer) {
@@ -839,6 +842,10 @@ mod unit_tests {
         assert!(!id_ok("Openwrt"));
         assert!(repo_ok("owner/name"));
         assert!(!repo_ok("owner/name/extra"));
+        assert!(!repo_ok("../evil"));
+        assert!(!repo_ok("./demo"));
+        assert!(!repo_ok("owner/.."));
+        assert!(!repo_ok("owner/."));
         assert!(date_ok("2026-12-27"));
         assert!(date_ok("2024-02-29"));
         assert!(!date_ok("2026-02-29"));
@@ -921,6 +928,44 @@ mod root_scope_tests {
         assert!(
             !errs.iter().any(|e| e.contains("docs/guide.md")),
             "regular file reference must stay valid: {errs:?}"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn manifest_url_must_match_repo_and_dot_repo_segments_are_rejected() {
+        let root =
+            std::env::temp_dir().join(format!("forgepilot-validate-urlrepo-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let manifest = root.join("integrations/networking/demo/integration.yaml");
+        fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+        let base = "schema_version: 1\nproject: demo\nrepo: {repo}\nurl: {url}\nlayer: networking\nlicense_spdx: MIT\nlanguage: Rust\nstars_snapshot: 1\nlast_pushed: 2026-12-27\nintegration_mode: cli\nlocal_only: true\ncommercial_api_required: false\nmaturity: stable\ncapabilities: [status]\nforges_links: []\nnotes: demo\n";
+        fs::write(
+            &manifest,
+            base.replace("{repo}", "owner/demo")
+                .replace("{url}", "https://github.com/other/demo"),
+        )
+        .unwrap();
+        let errs = validate_integration(&manifest);
+        assert!(
+            errs.iter().any(|e| e.contains("url 必须与 repo 一致")),
+            "mismatched url must be rejected: {errs:?}"
+        );
+
+        fs::write(
+            &manifest,
+            base.replace("{repo}", "../escape")
+                .replace("{url}", "https://github.com/../escape"),
+        )
+        .unwrap();
+        let errs = validate_integration(&manifest);
+        assert!(
+            errs.iter().any(|e| e.contains("repo 必须形如 owner/name")),
+            "dot-segment repo must be rejected: {errs:?}"
+        );
+        assert!(
+            errs.iter().any(|e| e.contains("url 必须与 repo 一致")),
+            "dot-segment repo URL must be rejected too: {errs:?}"
         );
         let _ = fs::remove_dir_all(&root);
     }

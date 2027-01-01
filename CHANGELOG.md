@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.17.0] - 2027-01-01
+
+### Fixed
+- 清单 `repo` 校验拒绝 `.`、`..` 路径段（如 `../escape`、`owner/..`、`./demo`），修复非法仓库字段通过 `owner/name` 校验的问题；`url` 必须与 `https://github.com/{repo}` 完全一致，不再接受仅以 github.com 开头但指向其他仓库的地址；扩展校验回归测试。
+
 ## [0.16.0] - 2026-12-30
 
 ### Fixed
