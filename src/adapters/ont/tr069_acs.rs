@@ -110,6 +110,30 @@ impl GenieAcsClient {
         Ok(list.into_iter().next())
     }
 
+    /// Look up one device by its TR-069 serial number (DeviceInfo.SerialNumber._value).
+    pub fn find_by_serial(&self, serial: &str) -> Result<Option<Value>> {
+        let serial = serial.trim();
+        if serial.is_empty() {
+            return Err(AdapterError::Other("序列号不能为空".to_string()));
+        }
+        let query = serde_json::json!({
+            "Device.DeviceInfo.SerialNumber._value": {"$eq": serial}
+        })
+        .to_string();
+        let list = self.request(
+            "GET",
+            "devices/",
+            &[("query", query), ("limit", "1".to_string())],
+        )?;
+        Ok(list.into_iter().next())
+    }
+
+    /// List devices and return normalized summaries, capping the page size.
+    pub fn list_summarized(&self, limit: usize) -> Result<Vec<Value>> {
+        let limit = limit.clamp(1, 1000);
+        Ok(self.list_devices(limit)?.iter().map(Self::summarize).collect())
+    }
+
     /// 把 GenieACS 设备文档压成统一摘要。
     pub fn summarize(device: &Value) -> Value {
         let s = |v: Option<&Value>| v.and_then(Value::as_str).unwrap_or("").to_string();
@@ -368,5 +392,39 @@ mod tests {
             "malformed status must not default to 0/ok, got {err:?}"
         );
         server.join().unwrap();
+    }
+
+    #[test]
+    fn find_by_serial_queries_serial_number_and_normalizes_result() {
+        let client = GenieAcsClient::with_transport("http://acs.local:7557", |_, url| {
+            assert!(url.contains("Device.DeviceInfo.SerialNumber._value"), "{url}");
+            assert!(url.contains("serial-123"), "{url}");
+            assert!(url.contains("limit=1"), "{url}");
+            (
+                200,
+                br#"[{"_id":"HW-ONT-serial-123","Device":{"DeviceInfo":{"Manufacturer":{"_value":"Huawei"},"ModelName":{"_value":"HG8145X6"},"SoftwareVersion":{"_value":"V5R020"},"HardwareVersion":{"_value":"10"}}}}]"#.to_vec(),
+            )
+        });
+        let found = client.find_by_serial(" serial-123 ").unwrap().expect("device");
+        assert_eq!(found["_id"], "HW-ONT-serial-123");
+        let summary = GenieAcsClient::summarize(&found);
+        assert_eq!(summary["vendor"], "Huawei");
+        assert_eq!(summary["model"], "HG8145X6");
+        assert!(client.find_by_serial("   ").is_err());
+    }
+
+    #[test]
+    fn list_summarized_caps_limit_and_maps_each_device() {
+        let client = GenieAcsClient::with_transport("http://acs.local:7557", |_, url| {
+            assert!(url.contains("limit=1000"), "limit should be capped: {url}");
+            (
+                200,
+                br#"[{"_id":"A","Device":{"DeviceInfo":{"Manufacturer":{"_value":"Acme"},"ModelName":{"_value":"M1"}}}},{"_id":"B","Device":{"DeviceInfo":{"Manufacturer":{"_value":"Acme"},"ModelName":{"_value":"M2"}}}}]"#.to_vec(),
+            )
+        });
+        let rows = client.list_summarized(10_000).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["serial"], "A");
+        assert_eq!(rows[1]["model"], "M2");
     }
 }

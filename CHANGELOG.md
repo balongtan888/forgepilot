@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.0] - 2027-01-02
+
+### Added
+- GenieACS 客户端新增 `find_by_serial(serial)`：对序列号做首尾空白裁剪并拒绝空值，按 `Device.DeviceInfo.SerialNumber._value` 查询后返回首个设备文档；新增回归测试。
+- 新增 `list_summarized(limit)`：将 `limit` 夹紧到 1..=1000 后拉取设备并统一映射为摘要数组，便于上游直接消费规范化结果；新增回归测试。
+
 ## [0.17.0] - 2027-01-01
 
 ### Fixed
